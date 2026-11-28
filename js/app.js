@@ -34,6 +34,7 @@ class ArthaFlowApp {
     this.usersDbKey = 'arthaflow_users_db_v1';
     this.sessionKey = 'arthaflow_auth_session_v1';
     this.themeKey = 'arthaflow_theme';
+    this.cloudConfigKey = 'arthaflow_cloud_config_v1';
     this.currentUser = null;
     this.users = [];
     this.authMode = 'login'; // 'login' or 'register'
@@ -41,6 +42,12 @@ class ArthaFlowApp {
     this.categories = DEFAULT_CATEGORIES;
     this.editingTxId = null;
     this.isBalanceHidden = false;
+
+    // Cloud Real-Time Sync State
+    this.cloudDb = null;
+    this.isCloudConnected = false;
+    this.cloudTxRef = null;
+    this.cloudUsersRef = null;
 
     // Filter State
     this.filters = {
@@ -62,8 +69,10 @@ class ArthaFlowApp {
     this.loadTheme();
     this.initUsersDB();
     this.initCurrentDates();
+    this.initCloudSync();
     this.bindEvents();
     this.bindAuthEvents();
+    this.bindCloudEvents();
     this.populateYearOptions();
     this.populateCategorySelectOptions();
     
@@ -152,6 +161,8 @@ class ArthaFlowApp {
     if (this.currentUser.username === 'ferdiansyah' || this.currentUser.id === 'usr_ferdiansyah') {
       localStorage.setItem(this.storageKey, JSON.stringify(this.transactions));
     }
+    // Sinkronisasi otomatis ke cloud jika database cloud aktif
+    this.pushTransactionsToCloud();
   }
 
   // -------------------------------------------------------------
@@ -280,6 +291,9 @@ class ArthaFlowApp {
     this.users.push(newUser);
     localStorage.setItem(this.usersDbKey, JSON.stringify(this.users));
 
+    // Sinkronkan akun baru ke Cloud
+    this.pushUserToCloud(newUser);
+
     // Siapkan penyimpanan data transaksi terisolasi untuk user baru ini
     const userTxKey = `arthaflow_tx_user_${newUser.id}`;
     if (loadSample && typeof INITIAL_SAMPLE_TRANSACTIONS !== 'undefined') {
@@ -312,12 +326,23 @@ class ArthaFlowApp {
     this.populateYearOptions();
     this.render();
 
+    // Pasang pendengar real-time cloud untuk transaksi akun ini
+    if (this.cloudDb) {
+      this.attachUserTxListener(user.id);
+      this.syncUserTxWithCloud(user.id);
+    }
+
     if (notify) {
       this.showToast(`Selamat datang, ${user.fullName}! Data keuangan Anda siap digunakan.`);
     }
   }
 
   logout() {
+    if (this.cloudTxRef) {
+      this.cloudTxRef.off();
+      this.cloudTxRef = null;
+    }
+
     localStorage.removeItem(this.sessionKey);
     this.currentUser = null;
     this.transactions = [];
@@ -547,6 +572,426 @@ class ArthaFlowApp {
       const pin = document.getElementById('reg-pin')?.value;
       this.register(fullName, username, pin, false);
     });
+  }
+
+  // -------------------------------------------------------------
+  // CLOUD REAL-TIME SYNCHRONIZATION ENGINE (FIREBASE RTDB)
+  // -------------------------------------------------------------
+  initCloudSync() {
+    // 1. Cek parameter URL untuk Auto-Connect dari HP (QR Code atau Link Bagikan)
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const syncConfigParam = urlParams.get('sync_config');
+      if (syncConfigParam) {
+        const decoded = JSON.parse(decodeURIComponent(syncConfigParam));
+        if (decoded && (decoded.databaseURL || decoded.apiKey)) {
+          localStorage.setItem(this.cloudConfigKey, JSON.stringify(decoded));
+          window.history.replaceState({}, document.title, window.location.pathname);
+          this.showToast('Konfigurasi Cloud Sync terpasang otomatis dari tautan! 🚀', 'success');
+        }
+      }
+    } catch (e) {
+      console.warn('Gagal membaca parameter sync_config:', e);
+    }
+
+    // 2. Muat konfigurasi yang tersimpan di localStorage
+    const savedConfigRaw = localStorage.getItem(this.cloudConfigKey);
+    if (savedConfigRaw) {
+      try {
+        const config = JSON.parse(savedConfigRaw);
+        this.connectCloud(config, false);
+      } catch (e) {
+        console.error('Format konfigurasi cloud tersimpan rusak:', e);
+        this.updateCloudStatusUI('disconnected');
+      }
+    } else {
+      this.updateCloudStatusUI('disconnected');
+    }
+  }
+
+  connectCloud(config, showToastOnSuccess = true) {
+    if (typeof firebase === 'undefined') {
+      console.warn('Firebase SDK belum termuat di browser.');
+      this.updateCloudStatusUI('disconnected');
+      return false;
+    }
+
+    this.updateCloudStatusUI('connecting');
+
+    try {
+      let appConfig = typeof config === 'string' ? { databaseURL: config.trim() } : config;
+      if (!appConfig.databaseURL) {
+        throw new Error('Database URL Firebase tidak ditemukan.');
+      }
+
+      appConfig.databaseURL = appConfig.databaseURL.replace(/\/+$/, '');
+
+      if (!appConfig.projectId) {
+        const match = appConfig.databaseURL.match(/https?:\/\/([a-zA-Z0-9-]+)(?:-default-rtdb)?\.firebaseio\.com/);
+        appConfig.projectId = match ? match[1] : 'arthaflow-cloud';
+      }
+
+      if (firebase.apps && firebase.apps.length > 0) {
+        Promise.all(firebase.apps.map(app => app.delete())).then(() => {
+          this.finishFirebaseInit(appConfig, showToastOnSuccess);
+        });
+      } else {
+        this.finishFirebaseInit(appConfig, showToastOnSuccess);
+      }
+      return true;
+    } catch (err) {
+      console.error('Gagal menghubungkan ke Firebase:', err);
+      this.updateCloudStatusUI('disconnected');
+      this.showToast(`Koneksi cloud gagal: ${err.message}`, 'error');
+      return false;
+    }
+  }
+
+  finishFirebaseInit(appConfig, showToastOnSuccess) {
+    try {
+      firebase.initializeApp(appConfig);
+      this.cloudDb = firebase.database();
+      localStorage.setItem(this.cloudConfigKey, JSON.stringify(appConfig));
+
+      // Pantau status koneksi real-time via .info/connected
+      const connectedRef = this.cloudDb.ref('.info/connected');
+      connectedRef.on('value', (snap) => {
+        if (snap.val() === true) {
+          this.isCloudConnected = true;
+          this.updateCloudStatusUI('connected');
+          this.setupCloudListeners();
+
+          // Sinkronisasi data awal saat terhubung
+          if (this.currentUser) {
+            this.syncUserTxWithCloud(this.currentUser.id);
+          }
+          this.syncUsersWithCloud();
+
+          if (showToastOnSuccess) {
+            this.showToast('Berhasil terhubung ke Cloud Database! Sinkronisasi otomatis aktif 🟢', 'success');
+          }
+        } else {
+          this.isCloudConnected = false;
+          this.updateCloudStatusUI('connecting');
+        }
+      });
+    } catch (e) {
+      console.error('Error finishFirebaseInit:', e);
+      this.updateCloudStatusUI('disconnected');
+    }
+  }
+
+  disconnectCloud() {
+    if (confirm('Putuskan koneksi Cloud? Aplikasi akan kembali ke mode penyimpanan lokal di browser ini saja.')) {
+      if (this.cloudTxRef) this.cloudTxRef.off();
+      if (this.cloudUsersRef) this.cloudUsersRef.off();
+      if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length > 0) {
+        firebase.app().delete();
+      }
+      this.cloudDb = null;
+      this.isCloudConnected = false;
+      localStorage.removeItem(this.cloudConfigKey);
+      this.updateCloudStatusUI('disconnected');
+      this.showToast('Koneksi Cloud diputuskan. Berjalan dalam mode lokal.', 'warning');
+      this.hideCloudModal();
+    }
+  }
+
+  setupCloudListeners() {
+    if (!this.cloudDb) return;
+
+    // 1. Sinkronisasi Akun Pengguna (User DB)
+    if (this.cloudUsersRef) this.cloudUsersRef.off();
+    this.cloudUsersRef = this.cloudDb.ref('arthaflow_users');
+    this.cloudUsersRef.on('value', (snapshot) => {
+      const remoteUsers = snapshot.val();
+      if (remoteUsers && typeof remoteUsers === 'object') {
+        const remoteList = Object.values(remoteUsers);
+        let updated = false;
+        remoteList.forEach(ru => {
+          const idx = this.users.findIndex(u => u.id === ru.id || u.username === ru.username);
+          if (idx === -1) {
+            this.users.push(ru);
+            updated = true;
+          } else if (JSON.stringify(this.users[idx]) !== JSON.stringify(ru)) {
+            this.users[idx] = { ...this.users[idx], ...ru };
+            updated = true;
+          }
+        });
+        if (updated) {
+          localStorage.setItem(this.usersDbKey, JSON.stringify(this.users));
+        }
+      }
+    });
+
+    // 2. Pasang pendengar transaksi untuk akun yang aktif
+    if (this.currentUser) {
+      this.attachUserTxListener(this.currentUser.id);
+    }
+  }
+
+  attachUserTxListener(userId) {
+    if (!this.cloudDb || !userId) return;
+    if (this.cloudTxRef) this.cloudTxRef.off();
+
+    const txPath = `arthaflow_data/${userId}/transactions`;
+    this.cloudTxRef = this.cloudDb.ref(txPath);
+
+    this.cloudTxRef.on('value', (snapshot) => {
+      const remoteTx = snapshot.val();
+      if (remoteTx !== null && Array.isArray(remoteTx)) {
+        const localStr = JSON.stringify(this.transactions);
+        const remoteStr = JSON.stringify(remoteTx);
+
+        // Hanya perbarui jika data berbeda dari local (mencegah loop echo)
+        if (localStr !== remoteStr) {
+          this.transactions = remoteTx;
+          localStorage.setItem(this.getUserTxKey(), remoteStr);
+          this.populateYearOptions();
+          this.render();
+          this.showToast('Data otomatis tersinkronisasi dari Cloud ☁️', 'info');
+        }
+      }
+    });
+  }
+
+  syncUserTxWithCloud(userId) {
+    if (!this.cloudDb || !userId) return;
+
+    const txPath = `arthaflow_data/${userId}/transactions`;
+    this.cloudDb.ref(txPath).once('value').then((snapshot) => {
+      const remoteTx = snapshot.val();
+      const localTx = this.transactions || [];
+
+      if (!remoteTx || !Array.isArray(remoteTx) || remoteTx.length === 0) {
+        if (localTx.length > 0) {
+          this.pushTransactionsToCloud();
+        }
+      } else if (localTx.length === 0) {
+        this.transactions = remoteTx;
+        localStorage.setItem(this.getUserTxKey(), JSON.stringify(remoteTx));
+        this.populateYearOptions();
+        this.render();
+      } else {
+        // Gabungkan berdasarkan ID transaksi unik
+        const idMap = new Map();
+        localTx.forEach(t => idMap.set(t.id, t));
+        remoteTx.forEach(t => idMap.set(t.id, t));
+        const merged = Array.from(idMap.values()).sort((a, b) => new Date(b.date) - new Date(a.date));
+        
+        const mergedStr = JSON.stringify(merged);
+        if (mergedStr !== JSON.stringify(localTx)) {
+          this.transactions = merged;
+          localStorage.setItem(this.getUserTxKey(), mergedStr);
+          this.populateYearOptions();
+          this.render();
+          this.pushTransactionsToCloud();
+        }
+      }
+    }).catch(e => {
+      console.warn('Gagal membaca transaksi dari cloud:', e);
+    });
+  }
+
+  syncUsersWithCloud() {
+    if (!this.cloudDb) return;
+    if (this.users && this.users.length > 0) {
+      this.users.forEach(u => this.pushUserToCloud(u));
+    }
+  }
+
+  pushTransactionsToCloud() {
+    if (!this.cloudDb || !this.currentUser) return;
+    const userId = this.currentUser.id;
+    const txPath = `arthaflow_data/${userId}/transactions`;
+    const lastUpdatePath = `arthaflow_data/${userId}/lastUpdated`;
+    const now = new Date().toISOString();
+
+    this.cloudDb.ref(txPath).set(this.transactions).catch(err => {
+      console.warn('Gagal menulis transaksi ke Firebase:', err);
+    });
+    this.cloudDb.ref(lastUpdatePath).set(now);
+  }
+
+  pushUserToCloud(user) {
+    if (!this.cloudDb || !user || !user.id) return;
+    this.cloudDb.ref(`arthaflow_users/${user.id}`).set(user).catch(err => {
+      console.warn('Gagal menulis user ke Firebase:', err);
+    });
+  }
+
+  manualCloudSync() {
+    if (!this.isCloudConnected || !this.cloudDb) {
+      this.showToast('Belum terhubung ke Cloud Database.', 'warning');
+      return;
+    }
+    const spinIcon = document.getElementById('icon-sync-spin');
+    if (spinIcon) spinIcon.classList.add('animate-spin');
+
+    if (this.currentUser) {
+      this.pushTransactionsToCloud();
+      this.syncUserTxWithCloud(this.currentUser.id);
+    }
+    this.syncUsersWithCloud();
+
+    setTimeout(() => {
+      if (spinIcon) spinIcon.classList.remove('animate-spin');
+      this.showToast('Sinkronisasi cloud berhasil dijalankan! 🟢', 'success');
+    }, 600);
+  }
+
+  updateCloudStatusUI(status) {
+    const dot = document.getElementById('cloud-status-dot');
+    const text = document.getElementById('cloud-status-text');
+    const modalDot = document.getElementById('cloud-modal-status-dot');
+    const modalTitle = document.getElementById('cloud-modal-status-title');
+    const modalDesc = document.getElementById('cloud-modal-status-desc');
+    const shareSection = document.getElementById('section-cloud-share');
+    const btnDisconnect = document.getElementById('btn-disconnect-cloud');
+    const btnManualSync = document.getElementById('btn-manual-sync');
+
+    if (status === 'connected') {
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+      if (text) text.textContent = 'Cloud Aktif';
+      if (modalDot) modalDot.className = 'w-3 h-3 rounded-full bg-emerald-400 animate-pulse';
+      if (modalTitle) modalTitle.textContent = '🟢 Terhubung & Real-Time Aktif';
+      if (modalDesc) modalDesc.textContent = 'Data otomatis tersinkronisasi instan antara PC & Android saat Anda input transaksi.';
+      if (shareSection) shareSection.classList.remove('hidden');
+      if (btnDisconnect) btnDisconnect.classList.remove('hidden');
+      if (btnManualSync) btnManualSync.classList.remove('hidden');
+      this.renderQrCode();
+    } else if (status === 'connecting') {
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+      if (text) text.textContent = 'Menyambungkan...';
+      if (modalDot) modalDot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-ping';
+      if (modalTitle) modalTitle.textContent = '🟡 Sedang Menghubungkan ke Cloud...';
+      if (modalDesc) modalDesc.textContent = 'Menghubungkan ke Firebase Realtime Database...';
+    } else {
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+      if (text) text.textContent = 'Setup Cloud';
+      if (modalDot) modalDot.className = 'w-3 h-3 rounded-full bg-slate-400';
+      if (modalTitle) modalTitle.textContent = '⚪ Mode Penyimpanan Lokal';
+      if (modalDesc) modalDesc.textContent = 'Data tersimpan di browser perangkat ini saja. Hubungkan Cloud agar otomatis sinkron ke HP Android.';
+      if (shareSection) shareSection.classList.add('hidden');
+      if (btnDisconnect) btnDisconnect.classList.add('hidden');
+      if (btnManualSync) btnManualSync.classList.add('hidden');
+    }
+  }
+
+  showCloudModal() {
+    const modal = document.getElementById('cloud-sync-modal');
+    if (!modal) return;
+
+    const savedConfigRaw = localStorage.getItem(this.cloudConfigKey);
+    const urlInput = document.getElementById('cloud-db-url');
+    if (savedConfigRaw && urlInput) {
+      try {
+        const config = JSON.parse(savedConfigRaw);
+        if (config.databaseURL) urlInput.value = config.databaseURL;
+      } catch(e) {}
+    }
+
+    this.updateCloudStatusUI(this.isCloudConnected ? 'connected' : 'disconnected');
+    modal.classList.add('active');
+  }
+
+  hideCloudModal() {
+    const modal = document.getElementById('cloud-sync-modal');
+    if (modal) modal.classList.remove('active');
+  }
+
+  handleSaveCloudConfig(e) {
+    e.preventDefault();
+    const urlInput = document.getElementById('cloud-db-url');
+    const fullConfigInput = document.getElementById('cloud-full-config');
+    const dbUrl = urlInput ? urlInput.value.trim() : '';
+    const fullConfigVal = fullConfigInput ? fullConfigInput.value.trim() : '';
+
+    let config = null;
+    if (fullConfigVal) {
+      try {
+        config = JSON.parse(fullConfigVal);
+      } catch (err) {
+        this.showToast('Format JSON konfigurasi tidak valid!', 'error');
+        return;
+      }
+    } else if (dbUrl) {
+      config = { databaseURL: dbUrl };
+    }
+
+    if (!config || !config.databaseURL) {
+      this.showToast('Harap masukkan URL Firebase Realtime Database!', 'warning');
+      return;
+    }
+
+    const ok = this.connectCloud(config, true);
+    if (ok) {
+      setTimeout(() => this.hideCloudModal(), 1200);
+    }
+  }
+
+  renderQrCode() {
+    const container = document.getElementById('qrcode-container');
+    if (!container) return;
+
+    const savedConfig = localStorage.getItem(this.cloudConfigKey);
+    if (!savedConfig) {
+      container.innerHTML = '<span class="text-xs text-slate-400">Belum ada konfigurasi cloud</span>';
+      return;
+    }
+
+    const shareUrl = `${window.location.origin}${window.location.pathname}?sync_config=${encodeURIComponent(savedConfig)}`;
+
+    container.innerHTML = '';
+    if (typeof QRCode !== 'undefined') {
+      try {
+        new QRCode(container, {
+          text: shareUrl,
+          width: 130,
+          height: 130,
+          colorDark: "#080C14",
+          colorLight: "#FFFFFF",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch(e) {
+        console.warn('QR code generation error:', e);
+        container.innerHTML = `<a href="${shareUrl}" target="_blank" class="text-xs text-indigo-500 font-bold underline">Buka Link HP</a>`;
+      }
+    } else {
+      container.innerHTML = `<a href="${shareUrl}" target="_blank" class="text-xs text-indigo-500 font-bold underline">Buka Link HP</a>`;
+    }
+
+    const btnCopy = document.getElementById('btn-copy-sync-link');
+    const copyText = document.getElementById('copy-sync-link-text');
+    if (btnCopy) {
+      btnCopy.onclick = () => {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          if (copyText) copyText.textContent = 'Tautan Berhasil Disalin! ✅';
+          this.showToast('Tautan sinkronisasi disalin! Kirim ke HP Android Anda.');
+          setTimeout(() => {
+            if (copyText) copyText.textContent = 'Salin Link Cepat untuk HP';
+          }, 3000);
+        }).catch(() => {
+          prompt('Salin tautan ini dan buka di HP Android Anda:', shareUrl);
+        });
+      };
+    }
+  }
+
+  bindCloudEvents() {
+    document.getElementById('btn-cloud-sync')?.addEventListener('click', () => this.showCloudModal());
+    document.getElementById('btn-menu-cloud-sync')?.addEventListener('click', () => {
+      this.closeUserDropdown();
+      this.showCloudModal();
+    });
+    document.getElementById('btn-close-cloud-modal')?.addEventListener('click', () => this.hideCloudModal());
+    document.getElementById('btn-cancel-cloud-modal')?.addEventListener('click', () => this.hideCloudModal());
+    document.getElementById('cloud-sync-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'cloud-sync-modal') this.hideCloudModal();
+    });
+    document.getElementById('form-cloud-config')?.addEventListener('submit', (e) => this.handleSaveCloudConfig(e));
+    document.getElementById('btn-disconnect-cloud')?.addEventListener('click', () => this.disconnectCloud());
+    document.getElementById('btn-manual-sync')?.addEventListener('click', () => this.manualCloudSync());
   }
 
   // -------------------------------------------------------------
