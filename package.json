@@ -6,6 +6,9 @@
   "scripts": {
     "start": "node server.js"
   },
+  "dependencies": {
+    "@vercel/blob": "^0.23.4"
+  },
   "keywords": [
     "finance",
     "expense-tracker",
