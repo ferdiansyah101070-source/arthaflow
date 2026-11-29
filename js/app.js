@@ -461,8 +461,8 @@ class ArthaFlowApp {
       tabRegister?.classList.add('text-slate-400');
       formLogin?.classList.remove('hidden');
       formRegister?.classList.add('hidden');
-      if (title) title.textContent = 'Selamat Datang';
-      if (subtitle) subtitle.textContent = 'Masuk ke akun Anda';
+      if (title) title.textContent = 'Portal Akses Keuangan';
+      if (subtitle) subtitle.textContent = 'Masuk ke akun Anda untuk membuka dashboard, catatan transaksi, dan kartu Titanium pribadi.';
       setTimeout(() => document.getElementById('login-username')?.focus(), 100);
     } else {
       tabRegister?.classList.add('bg-indigo-600', 'text-white', 'shadow-md');
@@ -471,8 +471,8 @@ class ArthaFlowApp {
       tabLogin?.classList.add('text-slate-400');
       formRegister?.classList.remove('hidden');
       formLogin?.classList.add('hidden');
-      if (title) title.textContent = 'Daftar Akun';
-      if (subtitle) subtitle.textContent = 'Buat akun baru untuk mulai mencatat keuangan';
+      if (title) title.textContent = 'Portal Akses Keuangan';
+      if (subtitle) subtitle.textContent = 'Daftar akun baru untuk membuka dashboard, catatan transaksi, dan kartu Titanium pribadi.';
       setTimeout(() => document.getElementById('reg-fullname')?.focus(), 100);
     }
   }
