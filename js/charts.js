@@ -151,7 +151,41 @@ class ChartEngine {
     const colors = this.getThemeColors();
 
     if (!categoriesData || categoriesData.length === 0) {
-      this.drawEmptyChart(canvas, 'Belum ada data pengeluaran');
+      if (this.categoryChartInstance) {
+        this.categoryChartInstance.destroy();
+        this.categoryChartInstance = null;
+      }
+      if (this.chartJsAvailable && typeof Chart !== 'undefined') {
+        const isDark = this.isDarkTheme();
+        const placeholderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)';
+        this.categoryChartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Kosong'],
+            datasets: [
+              {
+                data: [1],
+                backgroundColor: [placeholderColor],
+                borderColor: colors.cardBg,
+                borderWidth: 2,
+                hoverOffset: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '74%',
+            animation: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { enabled: false }
+            }
+          }
+        });
+      } else {
+        this.drawEmptyChart(canvas, '');
+      }
       return;
     }
 
@@ -330,23 +364,46 @@ class ChartEngine {
   }
 
   /**
-   * Display empty state inside canvas
+   * Display empty state inside canvas (Safe for Mobile & High DPR)
    */
-  drawEmptyChart(canvas, message) {
+  drawEmptyChart(canvas, message = '') {
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    const width = canvas.parentElement.clientWidth || 300;
-    const height = canvas.parentElement.clientHeight || 200;
-    const dpr = window.devicePixelRatio || 1;
+    const parent = canvas.parentElement;
+    const width = parent && parent.clientWidth > 0 ? parent.clientWidth : 200;
+    const height = parent && parent.clientHeight > 0 ? parent.clientHeight : 190;
+    
+    // Kunci ukuran CSS agar canvas tidak membesar atau merusak layout mobile
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.maxWidth = width + 'px';
+    canvas.style.maxHeight = height + 'px';
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
 
     const colors = this.getThemeColors();
-    ctx.fillStyle = colors.text;
-    ctx.font = '13px Plus Jakarta Sans, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(message, width / 2, height / 2);
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const radius = Math.min(centerX, centerY) * 0.7;
+
+    // Render lingkaran placeholder tipis dan bersih
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+    ctx.strokeStyle = colors.grid;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+
+    if (message) {
+      ctx.fillStyle = colors.text;
+      ctx.font = '11px Plus Jakarta Sans, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(message, centerX, centerY);
+    }
   }
 }
 

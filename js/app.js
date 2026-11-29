@@ -230,7 +230,7 @@ class ArthaFlowApp {
     const upin = (pin || '').trim();
 
     if (!uname) {
-      this.showAuthError('Silakan masukkan nama pengguna atau username Anda.');
+      this.showAuthError('Silakan masukkan username Anda.');
       return false;
     }
 
@@ -240,12 +240,12 @@ class ArthaFlowApp {
     );
 
     if (!user) {
-      this.showAuthError(`Akun "${username}" tidak ditemukan. Silakan periksa kembali atau daftar baru.`);
+      this.showAuthError(`Akun "${username}" tidak ditemukan.`);
       return false;
     }
 
     if (user.pin && user.pin !== upin) {
-      this.showAuthError('PIN / Password yang Anda masukkan tidak cocok!');
+      this.showAuthError('Password salah!');
       return false;
     }
 
@@ -265,12 +265,12 @@ class ArthaFlowApp {
     }
 
     if (uname.length < 3) {
-      this.showAuthError('Username minimal 3 karakter (huruf, angka, atau garis bawah).');
+      this.showAuthError('Username minimal 3 karakter.');
       return false;
     }
 
     if (upin.length < 4) {
-      this.showAuthError('PIN / Password minimal 4 karakter.');
+      this.showAuthError('Password minimal 4 karakter.');
       return false;
     }
 
@@ -461,8 +461,8 @@ class ArthaFlowApp {
       tabRegister?.classList.add('text-slate-400');
       formLogin?.classList.remove('hidden');
       formRegister?.classList.add('hidden');
-      if (title) title.textContent = 'Portal Akses Keuangan';
-      if (subtitle) subtitle.textContent = 'Masuk ke akun Anda untuk membuka dashboard, catatan transaksi, dan kartu Titanium pribadi.';
+      if (title) title.textContent = 'Selamat Datang';
+      if (subtitle) subtitle.textContent = 'Masuk ke akun Anda';
       setTimeout(() => document.getElementById('login-username')?.focus(), 100);
     } else {
       tabRegister?.classList.add('bg-indigo-600', 'text-white', 'shadow-md');
@@ -471,8 +471,8 @@ class ArthaFlowApp {
       tabLogin?.classList.add('text-slate-400');
       formRegister?.classList.remove('hidden');
       formLogin?.classList.add('hidden');
-      if (title) title.textContent = 'Daftar Akun Baru';
-      if (subtitle) subtitle.textContent = 'Buat profil baru untuk memiliki kartu ArthaFlow Titanium dan buku keuangan pribadi yang terpisah.';
+      if (title) title.textContent = 'Daftar Akun';
+      if (subtitle) subtitle.textContent = 'Buat akun baru untuk mulai mencatat keuangan';
       setTimeout(() => document.getElementById('reg-fullname')?.focus(), 100);
     }
   }
