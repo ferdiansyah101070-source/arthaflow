@@ -1134,12 +1134,13 @@ class ArthaFlowApp {
         return false;
       }
 
-      // 3. Filter Search (Judul / Catatan)
+      // 3. Filter Search (Judul / Catatan / Kategori)
       if (this.filters.search.trim() !== '') {
         const q = this.filters.search.toLowerCase();
         const titleMatch = tx.title.toLowerCase().includes(q);
         const notesMatch = tx.notes ? tx.notes.toLowerCase().includes(q) : false;
-        if (!titleMatch && !notesMatch) return false;
+        const catMatch = this.getCategoryById(tx.category).name.toLowerCase().includes(q);
+        if (!titleMatch && !notesMatch && !catMatch) return false;
       }
 
       // 4. Filter Waktu Berdasarkan Preset & Dropdown
