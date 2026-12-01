@@ -4,6 +4,55 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ArthaFlow - Pencatat Pengeluaran & Pemasukan Modern</title>
+  <style>
+    html.auth-locked body > :not(#auth-modal):not(#toast-container) {
+      display: none !important;
+    }
+    html.auth-locked #auth-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: #080C14;
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    html.auth-locked[data-theme="light"] #auth-modal {
+      background: #F8FAFC;
+    }
+  </style>
+  <script>
+    (function() {
+      try {
+        var theme = localStorage.getItem('arthaflow_theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.backgroundColor = theme === 'light' ? '#F8FAFC' : '#080C14';
+        var sessionRaw = localStorage.getItem('arthaflow_auth_session_v1');
+        var usersRaw = localStorage.getItem('arthaflow_users_db_v1');
+        var hasValidSession = false;
+        if (sessionRaw) {
+          var session = JSON.parse(sessionRaw);
+          if (session && session.userId) {
+            if (usersRaw) {
+              var users = JSON.parse(usersRaw);
+              hasValidSession = Array.isArray(users) && users.some(function(u) { return u.id === session.userId; });
+            } else if (session.userId === 'usr_ferdiansyah') {
+              hasValidSession = true;
+            }
+          }
+        }
+        if (!hasValidSession) {
+          document.documentElement.classList.add('auth-locked');
+        }
+      } catch (e) {
+        document.documentElement.classList.add('auth-locked');
+      }
+    })();
+  </script>
   
   <!-- Mobile Web App & Theme Meta -->
   <meta name="theme-color" content="#080C14">
@@ -211,10 +260,10 @@
             <!-- Quick Action Buttons on Card -->
             <div class="flex items-center gap-2">
               <button onclick="window.app.openModal(false); window.app.setFormType('income')" class="btn-interactive px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm">
-                <span class="text-sm font-black">+</span> Masuk
+                Masuk
               </button>
               <button onclick="window.app.openModal(false); window.app.setFormType('expense')" class="btn-interactive px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm">
-                <span class="text-sm font-black">-</span> Keluar
+                Keluar
               </button>
             </div>
           </div>
@@ -405,8 +454,8 @@
         <!-- Tipe Transaksi (Semua / Pemasukan / Pengeluaran) -->
         <select id="filter-type" class="form-input filter-input-select text-xs py-2.5 px-3 rounded-xl cursor-pointer">
           <option value="all">Semua Jenis Transaksi</option>
-          <option value="income">Hanya Pemasukan (+)</option>
-          <option value="expense">Hanya Pengeluaran (-)</option>
+          <option value="income">Hanya Pemasukan</option>
+          <option value="expense">Hanya Pengeluaran</option>
         </select>
 
         <!-- Kategori Filter -->
@@ -557,10 +606,10 @@
           <label class="form-label block text-xs font-semibold mb-1.5">Jenis Transaksi</label>
           <div class="flex items-center p-1 rounded-2xl bg-slate-800/80 border border-slate-700/60 gap-1">
             <button type="button" id="tab-type-expense" class="flex-1 py-2 rounded-xl text-xs font-bold transition-all bg-rose-500 text-white shadow-lg shadow-rose-500/25">
-              - Pengeluaran
+              Pengeluaran
             </button>
             <button type="button" id="tab-type-income" class="flex-1 py-2 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-slate-200">
-              + Pemasukan
+              Pemasukan
             </button>
           </div>
           <input type="hidden" id="tx-type" value="expense">
@@ -670,7 +719,7 @@
        MODAL: AUTENTIKASI / LOGIN & DAFTAR AKUN
        (Akses Pribadi & Perlindungan Data Pengguna)
        ========================================== -->
-  <div id="auth-modal" class="modal-overlay auth-lock-overlay active">
+  <div id="auth-modal" class="modal-overlay auth-lock-overlay">
     <div class="auth-card p-6 sm:p-8 animate-fade-in relative max-w-sm sm:max-w-md w-full glass-panel border border-slate-700/80 shadow-2xl rounded-3xl">
       
       <!-- Close Button (Hanya aktif jika sudah login dan ingin membatalkan ganti akun) -->

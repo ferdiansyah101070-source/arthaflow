@@ -425,6 +425,7 @@ class ArthaFlowApp {
   showAuthModal(mode = 'login') {
     const modal = document.getElementById('auth-modal');
     if (!modal) return;
+    if (!this.currentUser) document.documentElement.classList.add('auth-locked');
     modal.classList.add('active');
     this.switchAuthMode(mode);
 
@@ -454,6 +455,7 @@ class ArthaFlowApp {
   hideAuthModal() {
     const modal = document.getElementById('auth-modal');
     if (modal) modal.classList.remove('active');
+    document.documentElement.classList.remove('auth-locked');
     this.hideAuthError();
   }
 
