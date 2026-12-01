@@ -1459,52 +1459,40 @@ class ArthaFlowApp {
       dayTxList.forEach(tx => {
         const cat = this.getCategoryById(tx.category);
         const pay = this.getPaymentMethodById(tx.paymentMethod);
-        const isIncome = tx.type === 'income';
 
         html += `
           <div class="tx-item p-3.5 rounded-xl flex items-center justify-between gap-3 group transition-colors" data-id="${tx.id}">
-            <div class="flex items-center gap-3.5 min-w-0">
+            <div class="flex items-center gap-3 flex-1 min-w-0">
               <!-- Icon -->
-              <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-sm" style="background-color: ${cat.bg}; color: ${cat.color}">
+              <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-sm" style="background-color: ${cat.bg}; color: ${cat.color}">
                 ${ICONS[cat.icon] || ICONS['more-horizontal']}
               </div>
               
               <!-- Info -->
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
                   <h4 class="tx-title font-semibold text-sm truncate group-hover:text-indigo-400 transition-colors">${this.escapeHtml(tx.title)}</h4>
-                  <span class="tx-pay-badge text-[10px] px-2 py-0.5 rounded-md font-medium border hidden sm:inline-flex items-center gap-1">
+                  <span class="tx-pay-badge text-[10px] px-2 py-0.5 rounded-md font-medium border hidden sm:inline-flex items-center gap-1 shrink-0">
                     ${ICONS[pay.icon] || ''} ${pay.name}
                   </span>
                 </div>
-                <div class="tx-meta flex items-center gap-2 mt-0.5 text-xs">
-                  <span class="inline-block w-2 h-2 rounded-full" style="background-color: ${cat.color}"></span>
-                  <span class="font-medium">${cat.name}</span>
+                <div class="tx-meta flex items-center flex-wrap gap-x-1.5 gap-y-0.5 mt-0.5 text-xs">
+                  <span class="inline-block w-2 h-2 rounded-full shrink-0" style="background-color: ${cat.color}"></span>
+                  <span class="font-medium truncate">${cat.name}</span>
+                  <span class="tx-mobile-pay sm:hidden text-[11px]">• ${pay.name}</span>
                   ${tx.notes ? `<span class="tx-note truncate">• ${this.escapeHtml(tx.notes)}</span>` : ''}
                 </div>
               </div>
             </div>
 
-            <!-- Amount & Actions -->
-            <div class="flex items-center gap-3 shrink-0">
-              <div class="text-right">
-                <div class="font-mono-num font-bold text-sm sm:text-base ${isIncome ? 'text-emerald-500' : 'text-rose-500'}">
-                  ${isIncome ? '+' : '-'} ${this.formatRupiah(tx.amount)}
-                </div>
-                <div class="tx-mobile-pay text-[11px] sm:hidden font-medium">
-                  ${pay.name}
-                </div>
-              </div>
-
-              <!-- Quick action buttons -->
-              <div class="flex items-center opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity gap-1">
-                <button class="btn-edit-tx p-1.5 rounded-lg transition-colors" title="Edit Transaksi" data-id="${tx.id}">
-                  ${ICONS.edit}
-                </button>
-                <button class="btn-delete-tx p-1.5 rounded-lg transition-colors" title="Hapus Transaksi" data-id="${tx.id}">
-                  ${ICONS.trash}
-                </button>
-              </div>
+            <!-- Quick action buttons -->
+            <div class="flex items-center shrink-0 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity gap-1">
+              <button class="btn-edit-tx p-1.5 rounded-lg transition-colors" title="Edit Transaksi" data-id="${tx.id}">
+                ${ICONS.edit}
+              </button>
+              <button class="btn-delete-tx p-1.5 rounded-lg transition-colors" title="Hapus Transaksi" data-id="${tx.id}">
+                ${ICONS.trash}
+              </button>
             </div>
           </div>
         `;
