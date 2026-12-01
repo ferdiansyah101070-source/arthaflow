@@ -439,17 +439,9 @@
         </div>
       </div>
 
-      <!-- Bottom Row: Search, Type Filter, Category Filter, and Sorting -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-700/40">
+      <!-- Bottom Row: Type Filter, Category Filter, and Sorting -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-700/40">
         
-        <!-- Search Input -->
-        <div class="relative">
-          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          </span>
-          <input type="text" id="filter-search" placeholder="Cari transaksi / catatan..." class="form-input filter-search-input pl-9 text-xs py-2.5 rounded-xl">
-        </div>
-
         <!-- Tipe Transaksi (Semua / Pemasukan / Pengeluaran) -->
         <select id="filter-type" class="form-input filter-input-select text-xs py-2.5 px-3 rounded-xl cursor-pointer">
           <option value="all">Semua Jenis Transaksi</option>
@@ -472,15 +464,48 @@
 
       </div>
 
-      <!-- Active Filter Status Indicator -->
-      <div class="flex items-center justify-between text-xs pt-1">
-        <div id="active-filter-label" class="font-medium flex items-center gap-2">
-          <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-          Menampilkan: Bulan Ini (November 2026)
+    </section>
+
+    <!-- ==========================================
+         TRANSACTION HISTORY LIST SECTION
+         ========================================== -->
+    <section class="glass-panel p-6">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h3 class="section-heading font-bold text-lg">Riwayat Transaksi</h3>
+          <p class="section-subheading text-xs">Daftar lengkap pemasukan dan pengeluaran</p>
         </div>
-        <div id="filtered-count-badge" class="px-3 py-1 rounded-full font-semibold border font-mono-num text-xs">
-          0 transaksi
+        <div class="flex items-center gap-2">
+          <button id="btn-add-tx-section" onclick="window.app && window.app.openModal(false)" class="btn-interactive px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500/20 border border-indigo-500/30 transition-all flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Tambah</span>
+          </button>
         </div>
+      </div>
+
+      <!-- Transaction List Container -->
+      <div id="tx-list-container" class="space-y-4">
+        <!-- Rendered dynamically grouped by date -->
+      </div>
+
+      <!-- Empty State Illustration -->
+      <div id="tx-empty-state" class="hidden text-center py-16 px-4">
+        <div class="empty-state-icon-box w-20 h-20 mx-auto rounded-3xl border flex items-center justify-center mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+            <line x1="16" x2="16" y1="2" y2="6"/>
+            <line x1="8" x2="8" y1="2" y2="6"/>
+            <line x1="3" x2="21" y1="10" y2="10"/>
+            <path d="m9 16 2 2 4-4"/>
+          </svg>
+        </div>
+        <h4 class="empty-state-title text-base font-bold mb-1">Tidak Ada Transaksi Ditemukan</h4>
+        <p class="empty-state-desc text-xs max-w-sm mx-auto mb-5">
+          Tidak ada data transaksi yang sesuai dengan filter yang dipilih.
+        </p>
+        <button id="btn-add-tx-empty" class="btn-interactive px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-indigo-600/30">
+          + Catat Transaksi Baru
+        </button>
       </div>
 
     </section>
@@ -533,50 +558,6 @@
           <!-- Populated dynamically -->
         </div>
 
-      </div>
-
-    </section>
-
-    <!-- ==========================================
-         TRANSACTION HISTORY LIST SECTION
-         ========================================== -->
-    <section class="glass-panel p-6">
-      <div class="flex items-center justify-between mb-5">
-        <div>
-          <h3 class="section-heading font-bold text-lg">Riwayat Transaksi</h3>
-          <p class="section-subheading text-xs">Daftar lengkap pemasukan dan pengeluaran</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="btn-add-tx-section" onclick="window.app && window.app.openModal(false)" class="btn-interactive px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500/20 border border-indigo-500/30 transition-all flex items-center gap-1.5">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>Tambah</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Transaction List Container -->
-      <div id="tx-list-container" class="space-y-4">
-        <!-- Rendered dynamically grouped by date -->
-      </div>
-
-      <!-- Empty State Illustration -->
-      <div id="tx-empty-state" class="hidden text-center py-16 px-4">
-        <div class="empty-state-icon-box w-20 h-20 mx-auto rounded-3xl border flex items-center justify-center mb-4">
-          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
-            <line x1="16" x2="16" y1="2" y2="6"/>
-            <line x1="8" x2="8" y1="2" y2="6"/>
-            <line x1="3" x2="21" y1="10" y2="10"/>
-            <path d="m9 16 2 2 4-4"/>
-          </svg>
-        </div>
-        <h4 class="empty-state-title text-base font-bold mb-1">Tidak Ada Transaksi Ditemukan</h4>
-        <p class="empty-state-desc text-xs max-w-sm mx-auto mb-5">
-          Tidak ada data transaksi yang sesuai dengan filter waktu atau kata kunci pencarian Anda.
-        </p>
-        <button id="btn-add-tx-empty" class="btn-interactive px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-indigo-600/30">
-          + Catat Transaksi Baru
-        </button>
       </div>
 
     </section>
