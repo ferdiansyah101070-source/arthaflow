@@ -1405,13 +1405,6 @@ class ArthaFlowApp {
     }
     if (emptyState) emptyState.classList.add('hidden');
 
-    // Grouping transactions by Date (YYYY-MM-DD)
-    const grouped = {};
-    transactions.forEach(tx => {
-      if (!grouped[tx.date]) grouped[tx.date] = [];
-      grouped[tx.date].push(tx);
-    });
-
     const now = new Date();
     const todayStr = this.formatDateISO(now);
     const yesterday = new Date(now);
@@ -1420,23 +1413,15 @@ class ArthaFlowApp {
 
     let html = '';
 
-    Object.keys(grouped).forEach(dateStr => {
-      const dayTxList = grouped[dateStr];
-      let dayIncome = 0;
-      let dayExpense = 0;
-      dayTxList.forEach(t => {
-        if (t.type === 'income') dayIncome += t.amount;
-        else dayExpense += t.amount;
-      });
-
-      // Date Header Label
+    transactions.forEach(tx => {
+      // Date Header Label per transaksi
       let dateLabel = '';
-      if (dateStr === todayStr) {
+      if (tx.date === todayStr) {
         dateLabel = 'Hari Ini';
-      } else if (dateStr === yesterdayStr) {
+      } else if (tx.date === yesterdayStr) {
         dateLabel = 'Kemarin';
       } else {
-        const dObj = new Date(dateStr + 'T00:00:00');
+        const dObj = new Date(tx.date + 'T00:00:00');
         dateLabel = new Intl.DateTimeFormat('id-ID', {
           weekday: 'long',
           day: 'numeric',
@@ -1445,29 +1430,24 @@ class ArthaFlowApp {
         }).format(dObj);
       }
 
+      const isIncome = tx.type === 'income';
+      const cat = this.getCategoryById(tx.category);
+      const pay = this.getPaymentMethodById(tx.paymentMethod);
+
       html += `
-        <div class="mb-5">
-          <!-- Date Group Header -->
-          <div class="tx-date-group-header flex items-center justify-between px-3.5 py-2.5 rounded-xl mb-2 text-xs font-semibold">
+        <div class="mb-4">
+          <!-- Date & Nominal Bar per Transaksi -->
+          <div class="tx-date-group-header flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl mb-1.5 text-xs font-semibold">
             <span class="tx-date-group-title flex items-center gap-1.5 font-bold">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
               ${dateLabel}
             </span>
-            <div class="flex items-center gap-3 font-mono-num font-bold">
-              ${dayIncome > 0 ? `<span class="text-emerald-500">+${this.formatRupiah(dayIncome)}</span>` : ''}
-              ${dayExpense > 0 ? `<span class="text-rose-500">-${this.formatRupiah(dayExpense)}</span>` : ''}
-            </div>
+            <span class="font-mono-num font-bold shrink-0 whitespace-nowrap ${isIncome ? 'text-emerald-500' : 'text-rose-500'}">
+              ${isIncome ? '+' : '-'}${this.formatRupiah(tx.amount)}
+            </span>
           </div>
 
-          <!-- Transaction Items -->
-          <div class="space-y-1.5">
-      `;
-
-      dayTxList.forEach(tx => {
-        const cat = this.getCategoryById(tx.category);
-        const pay = this.getPaymentMethodById(tx.paymentMethod);
-
-        html += `
+          <!-- Transaction Item -->
           <div class="tx-item p-3.5 rounded-xl flex items-center justify-between gap-3 group transition-colors" data-id="${tx.id}">
             <div class="flex items-center gap-3 flex-1 min-w-0">
               <!-- Icon -->
@@ -1501,11 +1481,6 @@ class ArthaFlowApp {
                 ${ICONS.trash}
               </button>
             </div>
-          </div>
-        `;
-      });
-
-      html += `
           </div>
         </div>
       `;
