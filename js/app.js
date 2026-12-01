@@ -48,6 +48,8 @@ class ArthaFlowApp {
     this.isCloudConnected = false;
     this.cloudTxRef = null;
     this.cloudUsersRef = null;
+    this.pendingPushes = 0;
+    this.localUpdatedAt = 0;
 
     // Filter State
     this.filters = {
@@ -120,49 +122,74 @@ class ArthaFlowApp {
     return this.storageKey;
   }
 
+  getUserMetaKey() {
+    if (this.currentUser && this.currentUser.id) {
+      return `arthaflow_tx_meta_${this.currentUser.id}`;
+    }
+    return 'arthaflow_tx_meta_default';
+  }
+
+  getLocalUpdatedAt() {
+    const raw = localStorage.getItem(this.getUserMetaKey());
+    const parsed = raw ? Number(raw) : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  setLocalUpdatedAt(ts) {
+    const val = Number(ts) || 0;
+    this.localUpdatedAt = val;
+    localStorage.setItem(this.getUserMetaKey(), String(val));
+  }
+
   loadTransactions() {
     if (!this.currentUser) {
       this.transactions = [];
+      this.localUpdatedAt = 0;
       return;
     }
     const key = this.getUserTxKey();
     const raw = localStorage.getItem(key);
     if (raw) {
       try {
-        this.transactions = JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        this.transactions = Array.isArray(parsed) ? parsed : [];
       } catch (e) {
         console.error('Error parsing stored transactions:', e);
         this.transactions = [];
       }
+      this.localUpdatedAt = this.getLocalUpdatedAt();
     } else {
-      // Primary default user gets legacy data or initial sample transactions
+      // Migrasi dari legacy key saja bila ada; jangan auto-seed data dummy/test ke cloud
       if (this.currentUser.username === 'ferdiansyah' || this.currentUser.id === 'usr_ferdiansyah') {
         const legacyRaw = localStorage.getItem(this.storageKey);
         if (legacyRaw) {
           try {
-            this.transactions = JSON.parse(legacyRaw);
+            const parsed = JSON.parse(legacyRaw);
+            this.transactions = Array.isArray(parsed) ? parsed : [];
           } catch (e) {
-            this.transactions = [...INITIAL_SAMPLE_TRANSACTIONS];
+            this.transactions = [];
           }
         } else {
-          this.transactions = [...INITIAL_SAMPLE_TRANSACTIONS];
+          this.transactions = [];
         }
       } else {
         this.transactions = [];
       }
-      this.saveTransactions();
+      this.localUpdatedAt = 0;
     }
   }
 
   saveTransactions() {
     if (!this.currentUser) return;
     const key = this.getUserTxKey();
+    const now = Date.now();
     localStorage.setItem(key, JSON.stringify(this.transactions));
     if (this.currentUser.username === 'ferdiansyah' || this.currentUser.id === 'usr_ferdiansyah') {
       localStorage.setItem(this.storageKey, JSON.stringify(this.transactions));
     }
+    this.setLocalUpdatedAt(now);
     // Sinkronisasi otomatis ke cloud jika database cloud aktif
-    this.pushTransactionsToCloud();
+    this.pushTransactionsToCloud(now);
   }
 
   // -------------------------------------------------------------
@@ -326,10 +353,10 @@ class ArthaFlowApp {
     this.populateYearOptions();
     this.render();
 
-    // Pasang pendengar real-time cloud untuk transaksi akun ini
+    // Sinkronkan transaksi akun ini dari Cloud API & Firebase (jika aktif)
+    this.syncUserTxWithCloud(user.id);
     if (this.cloudDb) {
       this.attachUserTxListener(user.id);
-      this.syncUserTxWithCloud(user.id);
     }
 
     if (notify) {
@@ -376,14 +403,14 @@ class ArthaFlowApp {
     } else {
       if (cardHolder) cardHolder.textContent = 'TERKUNCI';
       if (userDisplayName) userDisplayName.textContent = 'Masuk';
-      if (userInitials) userInitials.textContent = 'AF';
+      if (userInitials) userInitials.textContent = 'MF';
       if (dropdownFullName) dropdownFullName.textContent = 'Belum Masuk';
       if (dropdownUsername) dropdownUsername.textContent = '@tamu';
     }
   }
 
   getInitials(name) {
-    if (!name) return 'AF';
+    if (!name) return 'MF';
     const words = name.trim().split(/\s+/);
     if (words.length === 1) return words[0].substring(0, 2).toUpperCase();
     return (words[0][0] + words[words.length - 1][0]).toUpperCase();
@@ -624,44 +651,54 @@ class ArthaFlowApp {
   // --- API Sync Methods (Vercel Blob / Local Server) ---
 
   async pullTransactionsFromCloud(userId, silent = false) {
-    if (!userId || this.isSyncing) return;
+    if (!userId || this.isSyncing || this.pendingPushes > 0) return;
+    const startUpdatedAt = this.localUpdatedAt || this.getLocalUpdatedAt();
     try {
       this.isSyncing = true;
-      const res = await fetch(`/api/sync?userId=${encodeURIComponent(userId)}`);
+      const res = await fetch(`/api/sync?userId=${encodeURIComponent(userId)}&t=${Date.now()}`, {
+        cache: 'no-store'
+      });
       if (!res.ok) return;
       const result = await res.json();
-      const remoteTx = result && result.data;
 
-      if (Array.isArray(remoteTx)) {
-        const localTx = this.transactions || [];
-        const localStr = JSON.stringify(localTx);
+      // Abaikan hasil GET bila ada perubahan/push lokal yang terjadi saat request berjalan
+      if (this.pendingPushes > 0 || (this.localUpdatedAt || 0) > startUpdatedAt) return;
+
+      const rawData = result ? result.data : null;
+      let remoteTx = null;
+      let remoteUpdatedAt = 0;
+
+      if (Array.isArray(rawData)) {
+        remoteTx = rawData;
+        remoteUpdatedAt = result.lastUpdated ? new Date(result.lastUpdated).getTime() || 0 : 0;
+      } else if (rawData && Array.isArray(rawData.transactions)) {
+        remoteTx = rawData.transactions;
+        remoteUpdatedAt = Number(rawData.updatedAt) || (result.lastUpdated ? new Date(result.lastUpdated).getTime() || 0 : 0);
+      }
+
+      if (remoteTx === null) {
+        if (this.transactions && this.transactions.length > 0) {
+          this.pushTransactionsToCloud(startUpdatedAt || Date.now());
+        }
+        return;
+      }
+
+      if (remoteUpdatedAt > startUpdatedAt) {
+        const localStr = JSON.stringify(this.transactions || []);
         const remoteStr = JSON.stringify(remoteTx);
-
-        if (localTx.length === 0 && remoteTx.length > 0) {
-          this.transactions = remoteTx;
-          localStorage.setItem(this.getUserTxKey(), remoteStr);
+        this.transactions = remoteTx;
+        localStorage.setItem(this.getUserTxKey(), remoteStr);
+        if (this.currentUser && (this.currentUser.username === 'ferdiansyah' || this.currentUser.id === 'usr_ferdiansyah')) {
+          localStorage.setItem(this.storageKey, remoteStr);
+        }
+        this.setLocalUpdatedAt(remoteUpdatedAt);
+        if (localStr !== remoteStr) {
           this.populateYearOptions();
           this.render();
           if (!silent) this.showToast('Data otomatis tersinkronisasi dari Cloud ☁️', 'info');
-        } else if (localStr !== remoteStr) {
-          // Gabungkan berdasarkan ID transaksi unik agar tidak ada data yang hilang
-          const idMap = new Map();
-          localTx.forEach(t => idMap.set(t.id, t));
-          remoteTx.forEach(t => idMap.set(t.id, t));
-          const merged = Array.from(idMap.values()).sort((a, b) => new Date(b.date) - new Date(a.date));
-
-          const mergedStr = JSON.stringify(merged);
-          if (mergedStr !== localStr) {
-            this.transactions = merged;
-            localStorage.setItem(this.getUserTxKey(), mergedStr);
-            this.populateYearOptions();
-            this.render();
-            if (!silent) this.showToast('Data otomatis diperbarui dari perangkat lain ☁️', 'info');
-          }
         }
-      } else if ((!remoteTx || remoteTx.length === 0) && this.transactions && this.transactions.length > 0) {
-        // Cloud masih kosong, upload data lokal ke cloud
-        this.pushTransactionsToCloud();
+      } else if (startUpdatedAt > remoteUpdatedAt) {
+        this.pushTransactionsToCloud(startUpdatedAt);
       }
     } catch (e) {
       // Endpoint belum tersedia atau offline
@@ -670,21 +707,29 @@ class ArthaFlowApp {
     }
   }
 
-  pushTransactionsToCloud() {
+  async pushTransactionsToCloud(updatedAt) {
     if (!this.currentUser) return;
     const userId = this.currentUser.id;
+    const ts = updatedAt || this.localUpdatedAt || Date.now();
 
     // 1. Push ke API Serverless / Local Sync
+    this.pendingPushes += 1;
     try {
-      fetch('/api/sync', {
+      await fetch('/api/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userId: userId,
-          data: this.transactions
+          data: {
+            transactions: this.transactions,
+            updatedAt: ts
+          }
         })
       }).catch(() => {});
-    } catch (e) {}
+    } catch (e) {
+    } finally {
+      this.pendingPushes = Math.max(0, this.pendingPushes - 1);
+    }
 
     // 2. Push ke Firebase eksternal jika dikonfigurasi
     if (this.cloudDb) {
@@ -757,20 +802,17 @@ class ArthaFlowApp {
     this.pullTransactionsFromCloud(userId, false);
   }
 
-  manualCloudSync() {
+  async manualCloudSync() {
     const spinIcon = document.getElementById('icon-sync-spin');
     if (spinIcon) spinIcon.classList.add('animate-spin');
 
-    this.syncUsersWithCloud();
+    await this.syncUsersWithCloud();
     if (this.currentUser) {
-      this.pullTransactionsFromCloud(this.currentUser.id, false);
-      this.pushTransactionsToCloud();
+      await this.pullTransactionsFromCloud(this.currentUser.id, false);
     }
 
-    setTimeout(() => {
-      if (spinIcon) spinIcon.classList.remove('animate-spin');
-      this.showToast('Sinkronisasi cloud berhasil! Data terupdate 🟢', 'success');
-    }, 700);
+    if (spinIcon) spinIcon.classList.remove('animate-spin');
+    this.showToast('Sinkronisasi cloud berhasil! Data terupdate 🟢', 'success');
   }
 
   // --- Opsional Firebase Eksternal ---
@@ -1690,7 +1732,7 @@ class ArthaFlowApp {
 
   deleteTransaction(id) {
     if (confirm('Yakin ingin menghapus transaksi ini?')) {
-      this.transactions = this.transactions.filter(t => t.id !== id);
+      this.transactions = this.transactions.filter(t => String(t.id) !== String(id));
       this.saveTransactions();
       this.populateYearOptions();
       this.render();
