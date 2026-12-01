@@ -202,60 +202,40 @@ header, .glass-panel, .form-input, .filter-pill, .modal-container, .auth-card, .
    HOLOGRAPHIC TITANIUM CARD (LUXURY FINTECH HERO CARD)
    ========================================================================== */
 .card-titanium {
-  background: 
-    radial-gradient(ellipse at 85% 15%, rgba(99, 102, 241, 0.28) 0%, transparent 50%),
-    radial-gradient(ellipse at 15% 85%, rgba(16, 185, 129, 0.15) 0%, transparent 45%),
-    linear-gradient(135deg, #131A2A 0%, #0B0F19 45%, #181A2F 100%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 25px 50px -15px rgba(0, 0, 0, 0.75), inset 0 1px 1px 0 rgba(255, 255, 255, 0.35);
+  background:
+    radial-gradient(ellipse at 90% 10%, rgba(99, 102, 241, 0.34) 0%, transparent 52%),
+    radial-gradient(ellipse at 10% 95%, rgba(16, 185, 129, 0.22) 0%, transparent 48%),
+    radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.08) 0%, transparent 60%),
+    linear-gradient(145deg, #111936 0%, #090E1C 52%, #0D1829 100%);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   position: relative;
   overflow: hidden;
   border-radius: 1.5rem;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease;
 }
 .card-titanium::before {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.02) 0px, rgba(255, 255, 255, 0.02) 1px, transparent 1px, transparent 6px);
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.07) 0%, transparent 38%, transparent 68%, rgba(99, 102, 241, 0.08) 100%);
   pointer-events: none;
-  opacity: 0.8;
 }
 .card-titanium:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 35px 65px -15px rgba(99, 102, 241, 0.3), inset 0 1px 2px 0 rgba(255, 255, 255, 0.5);
+  transform: translateY(-4px);
+  border-color: rgba(129, 140, 248, 0.45);
+  box-shadow: 0 32px 60px -16px rgba(99, 102, 241, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.38);
 }
 .card-titanium::after {
   content: '';
   position: absolute;
-  top: -40%;
-  right: -15%;
-  width: 260px;
-  height: 260px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, rgba(16, 185, 129, 0.12) 40%, transparent 70%);
+  bottom: -35%;
+  right: -12%;
+  width: 240px;
+  height: 240px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(16, 185, 129, 0.08) 45%, transparent 70%);
   border-radius: 9999px;
-  filter: blur(40px);
   pointer-events: none;
-}
-
-/* Gold EMV Chip Simulation */
-.emv-chip {
-  width: 42px;
-  height: 30px;
-  background: linear-gradient(135deg, #F59E0B 0%, #D97706 50%, #B45309 100%);
-  border-radius: 6px;
-  border: 1px solid #FCD34D;
-  position: relative;
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 2px 5px rgba(0, 0, 0, 0.35);
-}
-.emv-chip::before {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  border: 1px solid rgba(0, 0, 0, 0.3);
-  border-radius: 3px;
-  background-image: linear-gradient(to right, transparent 48%, rgba(0,0,0,0.3) 48%, rgba(0,0,0,0.3) 52%, transparent 52%),
-                    linear-gradient(to bottom, transparent 48%, rgba(0,0,0,0.3) 48%, rgba(0,0,0,0.3) 52%, transparent 52%);
 }
 
 /* Category Badge Colors */

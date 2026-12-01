@@ -210,63 +210,61 @@
          ========================================== -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
       
-      <!-- Left Column (5 Cols): ArthaFlow Titanium Luxury Virtual Card -->
+      <!-- Left Column (5 Cols): ArthaFlow Modern Wealth Balance Card -->
       <div class="lg:col-span-5 flex flex-col">
-        <div class="w-full h-full card-titanium p-7 sm:p-8 flex flex-col justify-between text-white select-none shadow-2xl relative min-h-[260px]">
-          
-          <!-- Card Top: Brand Seal & Contactless Wave -->
-          <div class="flex items-center justify-between">
+        <div class="w-full h-full card-titanium p-6 sm:p-7 flex flex-col justify-between text-white select-none shadow-2xl relative min-h-[250px]">
+
+          <!-- Decorative Subtle Geometric Arcs -->
+          <svg class="absolute -right-10 -top-10 w-56 h-56 text-indigo-400/15 pointer-events-none" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+            <circle cx="100" cy="100" r="90" stroke="currentColor" stroke-width="1"/>
+            <circle cx="100" cy="100" r="65" stroke="currentColor" stroke-width="1" stroke-dasharray="4 6"/>
+            <circle cx="100" cy="100" r="40" stroke="currentColor" stroke-width="1"/>
+          </svg>
+
+          <!-- Top: ArthaFlow Brand Identity & Active Status -->
+          <div class="relative z-10 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 via-indigo-600 to-emerald-400 p-0.5 shadow-md flex items-center justify-center">
-                <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center font-black text-indigo-400 text-xs tracking-wider">MF</div>
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-500 via-sky-400 to-emerald-400 p-[1.5px] shadow-lg shadow-indigo-500/25 shrink-0">
+                <div class="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
+                  <span class="font-black text-xs tracking-wider bg-gradient-to-tr from-indigo-300 to-emerald-300 bg-clip-text text-transparent">MF</span>
+                </div>
               </div>
               <div>
-                <span class="font-extrabold text-sm tracking-wider text-slate-100 block">ARTHAFLOW</span>
-                <span class="text-[10px] font-bold tracking-widest text-indigo-400 uppercase">TITANIUM ELITE</span>
+                <span class="font-black text-sm sm:text-[15px] tracking-[0.14em] text-white block leading-tight">ARTHAFLOW</span>
+                <span class="text-[10px] font-semibold tracking-[0.2em] text-indigo-300/80 uppercase block mt-0.5">Smart Finance</span>
               </div>
             </div>
-            
-            <!-- VIP Badge & Contactless Wave -->
-            <div class="flex items-center gap-2.5">
-              <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200 border border-white/15">VIP</span>
-              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400 opacity-90">
-                <path d="M8.5 16.5a5 5 0 0 1 0-9"/>
-                <path d="M12 20a9 9 0 0 0 0-16"/>
-                <path d="M5 13a2 2 0 0 1 0-2"/>
-              </svg>
+
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="text-[10px] font-bold tracking-wider text-emerald-300 uppercase">Aktif</span>
             </div>
           </div>
 
-          <!-- Card Middle: Gold Micro-Chip & Embossed Number -->
-          <div class="my-5 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <div class="emv-chip"></div>
-              <div class="flex items-center gap-1.5 opacity-80">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="text-[10px] font-mono tracking-wider text-slate-300">ACTIVE ACCOUNT</span>
-              </div>
+          <!-- Center Hero: Total Saldo Spotlight -->
+          <div class="relative z-10 my-6 py-4 px-4 sm:px-5 rounded-2xl bg-white/[0.04] border border-white/[0.08] shadow-inner">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300/85">Total Saldo</span>
+              <button id="btn-peek-balance" class="flex items-center justify-center w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-slate-300 hover:text-white transition-all" title="Sembunyikan / Tampilkan Saldo">
+                <svg id="peek-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
             </div>
-            <div class="font-mono-num text-base sm:text-lg tracking-[0.22em] text-slate-200 font-semibold drop-shadow-sm">
-              •••• •••• •••• 8829
+            <div id="hero-card-balance" class="text-3xl sm:text-[34px] font-black font-mono-num text-white tracking-tight leading-none truncate">
+              Rp 0
             </div>
           </div>
 
-          <!-- Card Bottom: Balance & Fast Action Triggers -->
-          <div class="pt-4 border-t border-white/15 flex items-end justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2 text-xs text-slate-400 mb-0.5">
-                <span>Total Saldo Aktif</span>
-                <button id="btn-peek-balance" class="text-slate-400 hover:text-white transition-colors p-0.5" title="Sembunyikan / Tampilkan Saldo">
-                  <svg id="peek-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
-              </div>
-              <div id="hero-card-balance" class="text-2xl sm:text-3xl font-black font-mono-num text-white tracking-tight">
-                Rp 0
-              </div>
-              <div id="card-holder-name" class="text-[11px] font-semibold tracking-wider text-slate-400 uppercase mt-1">
+          <!-- Bottom: Account Holder & Currency Tag -->
+          <div class="relative z-10 pt-3.5 border-t border-white/10 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span class="block text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400/80">Pemilik Akun</span>
+              <div id="card-holder-name" class="text-xs font-bold tracking-[0.12em] text-slate-100 uppercase truncate mt-0.5">
                 TERKUNCI
               </div>
             </div>
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/25 text-[10px] font-mono font-bold tracking-widest text-indigo-200 shrink-0">
+              IDR
+            </span>
           </div>
 
         </div>
