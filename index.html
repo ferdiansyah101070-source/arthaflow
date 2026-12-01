@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark" style="background-color: #080C14;">
+<html lang="id" data-theme="dark" class="auth-locked" style="background-color: #080C14;">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -20,6 +20,7 @@
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
+      transition: none !important;
     }
     html.auth-locked[data-theme="light"] #auth-modal {
       background: #F8FAFC;
@@ -31,10 +32,15 @@
         var theme = localStorage.getItem('arthaflow_theme') || 'dark';
         document.documentElement.setAttribute('data-theme', theme);
         document.documentElement.style.backgroundColor = theme === 'light' ? '#F8FAFC' : '#080C14';
-        var sessionRaw = localStorage.getItem('arthaflow_auth_session_v1');
+        localStorage.removeItem('arthaflow_auth_session_v1');
+
+        var navEntries = performance.getEntriesByType ? performance.getEntriesByType('navigation') : [];
+        var isReload = navEntries.length > 0 && navEntries[0].type === 'reload';
+        var sessionRaw = isReload ? sessionStorage.getItem('arthaflow_auth_session_v1') : null;
         var usersRaw = localStorage.getItem('arthaflow_users_db_v1');
         var hasValidSession = false;
-        if (sessionRaw) {
+
+        if (isReload && sessionRaw) {
           var session = JSON.parse(sessionRaw);
           if (session && session.userId) {
             if (usersRaw) {
@@ -45,10 +51,15 @@
             }
           }
         }
-        if (!hasValidSession) {
+
+        if (hasValidSession) {
+          document.documentElement.classList.remove('auth-locked');
+        } else {
+          sessionStorage.removeItem('arthaflow_auth_session_v1');
           document.documentElement.classList.add('auth-locked');
         }
       } catch (e) {
+        sessionStorage.removeItem('arthaflow_auth_session_v1');
         document.documentElement.classList.add('auth-locked');
       }
     })();
@@ -167,8 +178,8 @@
           <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-60 p-2 rounded-2xl shadow-2xl z-50 text-xs space-y-1">
             <div class="px-3 py-2 border-b border-slate-700/60 mb-1">
               <span class="text-[10px] font-semibold text-slate-400 block uppercase">Pengguna Aktif</span>
-              <p id="dropdown-user-fullname" class="font-bold text-sm truncate">Muhammad Ferdiansyah</p>
-              <p id="dropdown-user-username" class="text-[11px] text-indigo-400 font-mono">@ferdiansyah</p>
+              <p id="dropdown-user-fullname" class="font-bold text-sm truncate">Belum Masuk</p>
+              <p id="dropdown-user-username" class="text-[11px] text-indigo-400 font-mono">@tamu</p>
             </div>
             <button id="btn-menu-cloud-sync" class="w-full flex items-center gap-2 px-3 py-2 text-left rounded-lg transition-colors hover:bg-slate-800">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-400"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
@@ -253,7 +264,7 @@
                 Rp 0
               </div>
               <div id="card-holder-name" class="text-[11px] font-semibold tracking-wider text-slate-400 uppercase mt-1">
-                MUHAMMAD FERDIANSYAH
+                TERKUNCI
               </div>
             </div>
 
@@ -895,7 +906,7 @@
           </div>
           <div class="flex items-start gap-2">
             <span class="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">2</span>
-            <span class="text-slate-300">Masuk dengan username & password Anda (misal: <strong class="text-indigo-300 font-mono">ferdiansyah</strong>).</span>
+            <span class="text-slate-300">Masuk dengan username & password Anda (sesuai akun Anda).</span>
           </div>
           <div class="flex items-start gap-2">
             <span class="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">3</span>

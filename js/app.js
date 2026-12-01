@@ -231,8 +231,10 @@ class ArthaFlowApp {
   }
 
   checkAuthSession() {
-    const sessionRaw = localStorage.getItem(this.sessionKey);
-    if (sessionRaw) {
+    localStorage.removeItem(this.sessionKey);
+    const isLocked = document.documentElement.classList.contains('auth-locked');
+    const sessionRaw = sessionStorage.getItem(this.sessionKey);
+    if (!isLocked && sessionRaw) {
       try {
         const session = JSON.parse(sessionRaw);
         const user = this.users.find(u => u.id === session.userId);
@@ -245,7 +247,8 @@ class ArthaFlowApp {
       }
     }
 
-    // Belum login -> kunci dashboard & tampilkan modal autentikasi
+    // Belum login atau baru membuka link -> bersihkan sesi sementara & tampilkan login
+    sessionStorage.removeItem(this.sessionKey);
     this.currentUser = null;
     this.updateUserUI(null);
     this.showAuthModal('login');
@@ -336,7 +339,8 @@ class ArthaFlowApp {
 
   loginSuccess(user, notify = true) {
     this.currentUser = user;
-    localStorage.setItem(this.sessionKey, JSON.stringify({
+    localStorage.removeItem(this.sessionKey);
+    sessionStorage.setItem(this.sessionKey, JSON.stringify({
       userId: user.id,
       loggedInAt: new Date().toISOString()
     }));
@@ -370,6 +374,7 @@ class ArthaFlowApp {
       this.cloudTxRef = null;
     }
 
+    sessionStorage.removeItem(this.sessionKey);
     localStorage.removeItem(this.sessionKey);
     this.currentUser = null;
     this.transactions = [];
