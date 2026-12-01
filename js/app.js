@@ -1080,7 +1080,7 @@ class ArthaFlowApp {
     // Filter kategori di toolbar
     const filterCat = document.getElementById('filter-category');
     if (filterCat) {
-      let filterOpts = '<option value="all">Semua Kategori</option>';
+      let filterOpts = '<option value="all">Semua Transaksi</option>';
       const allCats = [...this.categories.expense, ...this.categories.income];
       filterOpts += allCats.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
       filterCat.innerHTML = filterOpts;
