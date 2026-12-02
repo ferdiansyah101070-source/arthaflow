@@ -1,4 +1,4 @@
-const { put, list, del } = require('@vercel/blob');
+const { getJson, setJson, hasStorage } = require('./_storage');
 
 module.exports = async function handler(req, res) {
   // CORS & Cache Headers
@@ -11,9 +11,8 @@ module.exports = async function handler(req, res) {
     return res.status(200).end();
   }
 
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (!token) {
-    return res.status(500).json({ error: 'BLOB_READ_WRITE_TOKEN not configured' });
+  if (!hasStorage()) {
+    return res.status(500).json({ error: 'Cloud storage belum dikonfigurasi (Upstash Redis / Vercel Blob)' });
   }
 
   const getBasePrefix = (userId, type) => {
@@ -22,38 +21,12 @@ module.exports = async function handler(req, res) {
     return `arthaflow/data_${safeUserId}`;
   };
 
-  const filterExactBlobs = (blobs, basePrefix) => {
-    if (!Array.isArray(blobs)) return [];
-    const exactLegacy = `${basePrefix}.json`;
-    const suffixedPrefix = `${basePrefix}-`;
-    return blobs.filter(
-      (b) => b.pathname === exactLegacy || (b.pathname.startsWith(suffixedPrefix) && b.pathname.endsWith('.json'))
-    );
-  };
-
   try {
     if (req.method === 'GET') {
       const { userId, type } = req.query;
       const basePrefix = getBasePrefix(userId, type);
-
-      const { blobs } = await list({ prefix: basePrefix, token });
-      const exactBlobs = filterExactBlobs(blobs, basePrefix).sort(
-        (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
-      );
-
-      if (exactBlobs.length === 0) {
-        return res.status(200).json({ data: null, lastUpdated: null });
-      }
-
-      const targetBlob = exactBlobs[0];
-      const isLegacyUnsuffixed = targetBlob.pathname === `${basePrefix}.json`;
-      const fetchUrl = isLegacyUnsuffixed ? `${targetBlob.url}?t=${Date.now()}` : targetBlob.url;
-      const fetchRes = await fetch(fetchUrl, { cache: 'no-store' });
-      if (!fetchRes.ok) {
-        return res.status(200).json({ data: null, lastUpdated: null });
-      }
-      const data = await fetchRes.json();
-      return res.status(200).json({ data, lastUpdated: targetBlob.uploadedAt });
+      const { data, lastUpdated } = await getJson(basePrefix);
+      return res.status(200).json({ data, lastUpdated });
     }
 
     if (req.method === 'POST') {
@@ -68,31 +41,17 @@ module.exports = async function handler(req, res) {
 
       const { userId, type, data } = body || {};
       const basePrefix = getBasePrefix(userId, type);
-
-      const { blobs } = await list({ prefix: basePrefix, token });
-      const oldBlobs = filterExactBlobs(blobs, basePrefix);
-
-      const blob = await put(`${basePrefix}.json`, JSON.stringify(data), {
-        access: 'public',
-        addRandomSuffix: true,
-        cacheControlMaxAge: 0,
-        token
-      });
-
-      if (oldBlobs.length > 0) {
-        await del(oldBlobs.map((b) => b.url), { token }).catch(() => {});
-      }
+      const saved = await setJson(basePrefix, data);
 
       return res.status(200).json({
         success: true,
-        url: blob.url,
-        uploadedAt: new Date().toISOString()
+        uploadedAt: saved.uploadedAt
       });
     }
 
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (error) {
-    console.error('Blob sync error:', error);
-    return res.status(500).json({ error: error.message });
+    console.error('Storage sync error:', error);
+    return res.status(error.statusCode || 500).json({ error: error.message });
   }
 };

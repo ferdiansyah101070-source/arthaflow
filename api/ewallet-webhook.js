@@ -1,51 +1,9 @@
 const crypto = require('crypto');
-const { put, list, del } = require('@vercel/blob');
+const { getJson, setJson, hasStorage } = require('./_storage');
 const { parseDanaNotification } = require('./_dana-parser');
 
 function sanitizeUserId(userId) {
   return String(userId || 'default').replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
-}
-
-function filterExactBlobs(blobs, basePrefix) {
-  if (!Array.isArray(blobs)) return [];
-  const exactLegacy = `${basePrefix}.json`;
-  const suffixedPrefix = `${basePrefix}-`;
-  return blobs.filter(
-    (b) => b.pathname === exactLegacy || (b.pathname.startsWith(suffixedPrefix) && b.pathname.endsWith('.json'))
-  );
-}
-
-async function readLatestBlob(basePrefix, token) {
-  const { blobs } = await list({ prefix: basePrefix, token });
-  const exactBlobs = filterExactBlobs(blobs, basePrefix).sort(
-    (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
-  );
-  if (exactBlobs.length === 0) return null;
-
-  const targetBlob = exactBlobs[0];
-  const isLegacyUnsuffixed = targetBlob.pathname === `${basePrefix}.json`;
-  const fetchUrl = isLegacyUnsuffixed ? `${targetBlob.url}?t=${Date.now()}` : targetBlob.url;
-  const res = await fetch(fetchUrl, { cache: 'no-store' });
-  if (!res.ok) return null;
-  return await res.json();
-}
-
-async function writeUniqueBlob(basePrefix, data, token) {
-  const { blobs } = await list({ prefix: basePrefix, token });
-  const oldBlobs = filterExactBlobs(blobs, basePrefix);
-
-  const blob = await put(`${basePrefix}.json`, JSON.stringify(data), {
-    access: 'public',
-    addRandomSuffix: true,
-    cacheControlMaxAge: 0,
-    token
-  });
-
-  if (oldBlobs.length > 0) {
-    await del(oldBlobs.map((b) => b.url), { token }).catch(() => {});
-  }
-
-  return blob;
 }
 
 function safeTokenMatch(provided, expected) {
@@ -86,9 +44,8 @@ module.exports = async function handler(req, res) {
     return res.status(200).end();
   }
 
-  const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
-  if (!blobToken) {
-    return res.status(500).json({ error: 'BLOB_READ_WRITE_TOKEN not configured' });
+  if (!hasStorage()) {
+    return res.status(500).json({ error: 'Cloud storage belum dikonfigurasi (Upstash Redis / Vercel Blob)' });
   }
 
   try {
@@ -99,7 +56,7 @@ module.exports = async function handler(req, res) {
 
     // 1. GET config status
     if (req.method === 'GET' && params.action === 'config') {
-      const cfg = await readLatestBlob(cfgPrefix, blobToken);
+      const cfg = (await getJson(cfgPrefix)).data;
       return res.status(200).json({
         configured: Boolean(cfg && cfg.token),
         token: cfg ? cfg.token : null,
@@ -111,7 +68,7 @@ module.exports = async function handler(req, res) {
     // 2. POST setup / generate token
     if (req.method === 'POST' && params.action === 'setup') {
       const regenerate = params.regenerate === true || params.regenerate === 'true';
-      const existingCfg = await readLatestBlob(cfgPrefix, blobToken);
+      const existingCfg = (await getJson(cfgPrefix)).data;
       if (existingCfg && existingCfg.token && !regenerate) {
         return res.status(200).json({
           success: true,
@@ -130,7 +87,7 @@ module.exports = async function handler(req, res) {
         createdAt: nowIso,
         lastEventAt: null
       };
-      await writeUniqueBlob(cfgPrefix, newCfg, blobToken);
+      await setJson(cfgPrefix, newCfg);
 
       return res.status(200).json({
         success: true,
@@ -145,7 +102,7 @@ module.exports = async function handler(req, res) {
       return res.status(405).json({ error: 'Method not allowed' });
     }
 
-    const cfg = await readLatestBlob(cfgPrefix, blobToken);
+    const cfg = (await getJson(cfgPrefix)).data;
     if (!cfg || !cfg.token || !safeTokenMatch(params.token, cfg.token)) {
       return res.status(401).json({ error: 'Token webhook tidak valid' });
     }
@@ -165,7 +122,7 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const rawData = await readLatestBlob(dataPrefix, blobToken);
+    const rawData = (await getJson(dataPrefix)).data;
     const existingTx = Array.isArray(rawData)
       ? rawData
       : rawData && Array.isArray(rawData.transactions)
@@ -192,14 +149,10 @@ module.exports = async function handler(req, res) {
     }
 
     const nextTx = [tx, ...existingTx];
-    await writeUniqueBlob(
-      dataPrefix,
-      { transactions: nextTx, updatedAt: Date.now() },
-      blobToken
-    );
+    await setJson(dataPrefix, { transactions: nextTx, updatedAt: Date.now() });
 
     const updatedCfg = { ...cfg, lastEventAt: new Date().toISOString() };
-    await writeUniqueBlob(cfgPrefix, updatedCfg, blobToken);
+    await setJson(cfgPrefix, updatedCfg);
 
     return res.status(200).json({
       success: true,
@@ -207,6 +160,6 @@ module.exports = async function handler(req, res) {
     });
   } catch (error) {
     console.error('E-wallet webhook error:', error);
-    return res.status(500).json({ error: error.message });
+    return res.status(error.statusCode || 500).json({ error: error.message });
   }
 };

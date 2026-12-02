@@ -624,13 +624,13 @@ class ArthaFlowApp {
       this.syncUserTxWithCloud(this.currentUser.id);
     }
 
-    // 3. Polling latar belakang otomatis setiap 3.5 detik (Real-Time Background Sync)
+    // 3. Polling latar belakang otomatis setiap 30 detik (hanya saat tab aktif)
     if (this.syncPollTimer) clearInterval(this.syncPollTimer);
     this.syncPollTimer = setInterval(() => {
-      if (this.currentUser && !this.isSyncing) {
+      if (!document.hidden && this.currentUser && !this.isSyncing) {
         this.pullTransactionsFromCloud(this.currentUser.id, true);
       }
-    }, 3500);
+    }, 30000);
 
     // 4. Sinkronisasi instan saat tab browser dibuka/difokuskan di HP maupun PC
     document.addEventListener('visibilitychange', () => {
@@ -1065,8 +1065,8 @@ class ArthaFlowApp {
           regenerate
         })
       });
-      if (!res.ok) throw new Error('Gagal menyiapkan webhook');
-      const result = await res.json();
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(result.error || 'Gagal menyiapkan webhook');
       if (!result || !result.token) throw new Error('Token webhook tidak ditemukan');
 
       this.ewalletToken = result.token;
@@ -1086,7 +1086,8 @@ class ArthaFlowApp {
         this.showToast('Token webhook DANA baru berhasil dibuat!', 'success');
       }
     } catch (err) {
-      if (urlInput) urlInput.value = 'Gagal memuat webhook. Coba tutup dan buka lagi.';
+      if (urlInput) urlInput.value = 'Cloud storage belum aktif — cek Vercel Storage';
+      if (subEl) subEl.textContent = err.message;
       this.showToast(`Gagal menyiapkan webhook DANA: ${err.message}`, 'error');
     }
   }
