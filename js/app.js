@@ -75,6 +75,7 @@ class ArthaFlowApp {
     this.bindEvents();
     this.bindAuthEvents();
     this.bindCloudEvents();
+    this.bindEwalletEvents();
     this.populateYearOptions();
     this.populateCategorySelectOptions();
     
@@ -977,6 +978,166 @@ class ArthaFlowApp {
     document.getElementById('form-cloud-config')?.addEventListener('submit', (e) => this.handleSaveCloudConfig(e));
     document.getElementById('btn-disconnect-cloud')?.addEventListener('click', () => this.disconnectCloud());
     document.getElementById('btn-manual-sync')?.addEventListener('click', () => this.manualCloudSync());
+  }
+
+  // -------------------------------------------------------------
+  // E-Wallet DANA Webhook Integration Controller
+  // -------------------------------------------------------------
+  bindEwalletEvents() {
+    document.getElementById('btn-ewallet-sync')?.addEventListener('click', () => this.showEwalletModal());
+    document.getElementById('btn-menu-ewallet')?.addEventListener('click', () => {
+      this.closeUserDropdown();
+      this.showEwalletModal();
+    });
+    document.getElementById('btn-close-ewallet-modal')?.addEventListener('click', () => this.hideEwalletModal());
+    document.getElementById('btn-cancel-ewallet-modal')?.addEventListener('click', () => this.hideEwalletModal());
+    document.getElementById('ewallet-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'ewallet-modal') this.hideEwalletModal();
+    });
+
+    document.getElementById('btn-copy-ewallet-url')?.addEventListener('click', () => {
+      const input = document.getElementById('ewallet-webhook-url');
+      if (!input || !input.value || input.value.startsWith('Memuat')) return;
+      navigator.clipboard.writeText(input.value).then(() => {
+        this.showToast('Link Webhook DANA berhasil disalin!', 'success');
+      }).catch(() => {
+        input.select();
+        document.execCommand('copy');
+        this.showToast('Link Webhook DANA disalin!', 'success');
+      });
+    });
+
+    document.getElementById('btn-copy-macrodroid-body')?.addEventListener('click', () => {
+      const bodyTemplate = '{"title":"[not_title]","text":"[notification]","app":"DANA"}';
+      navigator.clipboard.writeText(bodyTemplate).then(() => {
+        this.showToast('Body JSON MacroDroid berhasil disalin!', 'success');
+      }).catch(() => {
+        this.showToast('Salin manual JSON dari kotak panduan.', 'info');
+      });
+    });
+
+    document.getElementById('btn-regen-ewallet-token')?.addEventListener('click', () => {
+      if (confirm('Buat ulang token webhook DANA? Link webhook lama tidak akan berfungsi lagi setelah diganti.')) {
+        this.loadOrInitEwalletConfig(true);
+      }
+    });
+
+    document.querySelectorAll('.btn-ewallet-sample').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sample = btn.getAttribute('data-sample');
+        const input = document.getElementById('ewallet-test-text');
+        if (input && sample) input.value = sample;
+      });
+    });
+
+    document.getElementById('form-ewallet-test')?.addEventListener('submit', (e) => this.handleEwalletTestSubmit(e));
+  }
+
+  showEwalletModal() {
+    if (!this.currentUser) {
+      this.showToast('Silakan masuk ke akun Anda terlebih dahulu.', 'warning');
+      return;
+    }
+    const modal = document.getElementById('ewallet-modal');
+    if (!modal) return;
+    modal.classList.add('active');
+    this.loadOrInitEwalletConfig(false);
+  }
+
+  hideEwalletModal() {
+    const modal = document.getElementById('ewallet-modal');
+    if (modal) modal.classList.remove('active');
+  }
+
+  async loadOrInitEwalletConfig(regenerate = false) {
+    if (!this.currentUser) return;
+    const urlInput = document.getElementById('ewallet-webhook-url');
+    const subEl = document.getElementById('ewallet-status-sub');
+    if (urlInput) urlInput.value = 'Memuat token webhook...';
+
+    try {
+      const res = await fetch('/api/ewallet-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'setup',
+          userId: this.currentUser.id,
+          regenerate
+        })
+      });
+      if (!res.ok) throw new Error('Gagal menyiapkan webhook');
+      const result = await res.json();
+      if (!result || !result.token) throw new Error('Token webhook tidak ditemukan');
+
+      this.ewalletToken = result.token;
+      const webhookUrl = `${window.location.origin}/api/ewallet-webhook?userId=${encodeURIComponent(this.currentUser.id)}&token=${encodeURIComponent(result.token)}`;
+      if (urlInput) urlInput.value = webhookUrl;
+
+      if (subEl) {
+        if (result.lastEventAt) {
+          const dt = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(result.lastEventAt));
+          subEl.textContent = `Transaksi otomatis terakhir diterima: ${dt}`;
+        } else {
+          subEl.textContent = 'Menunggu notifikasi DANA pertama dari HP Android';
+        }
+      }
+
+      if (regenerate) {
+        this.showToast('Token webhook DANA baru berhasil dibuat!', 'success');
+      }
+    } catch (err) {
+      if (urlInput) urlInput.value = 'Gagal memuat webhook. Coba tutup dan buka lagi.';
+      this.showToast(`Gagal menyiapkan webhook DANA: ${err.message}`, 'error');
+    }
+  }
+
+  async handleEwalletTestSubmit(e) {
+    e.preventDefault();
+    if (!this.currentUser) return;
+
+    const urlInput = document.getElementById('ewallet-webhook-url');
+    const textInput = document.getElementById('ewallet-test-text');
+    const sendBtn = document.getElementById('btn-send-ewallet-test');
+    const webhookUrl = urlInput ? urlInput.value.trim() : '';
+    const text = textInput ? textInput.value.trim() : '';
+
+    if (!webhookUrl || !webhookUrl.startsWith('http')) {
+      this.showToast('Token webhook belum siap. Tunggu sebentar...', 'warning');
+      return;
+    }
+    if (!text) {
+      this.showToast('Masukkan contoh teks notifikasi DANA terlebih dahulu.', 'warning');
+      return;
+    }
+
+    if (sendBtn) sendBtn.disabled = true;
+    try {
+      const res = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: 'DANA',
+          text,
+          app: 'DANA'
+        })
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || 'Webhook error');
+
+      if (result.ignored) {
+        this.showToast(`Notifikasi diabaikan: ${result.reason}`, 'info');
+      } else if (result.duplicate) {
+        this.showToast('Notifikasi sama baru saja tercatat (anti-duplikat aktif).', 'info');
+      } else if (result.transaction) {
+        this.showToast(`Otomatis tercatat: ${result.transaction.title} (${this.formatRupiah(result.transaction.amount)})`, 'success');
+        await this.pullTransactionsFromCloud(this.currentUser.id, true);
+        this.loadOrInitEwalletConfig(false);
+      }
+    } catch (err) {
+      this.showToast(`Gagal mengirim tes webhook: ${err.message}`, 'error');
+    } finally {
+      if (sendBtn) sendBtn.disabled = false;
+    }
   }
 
   // -------------------------------------------------------------
