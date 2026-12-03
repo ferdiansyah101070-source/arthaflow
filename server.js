@@ -6,8 +6,6 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
-const { parseDanaNotification } = require('./api/_dana-parser');
 
 const PORT = process.env.PORT || 3000;
 const BASE_DIR = __dirname;
@@ -24,156 +22,9 @@ const MIME_TYPES = {
 };
 
 const localSyncData = {};
-const localEwalletConfigs = {};
-
-function safeTokenMatch(provided, expected) {
-  if (!provided || !expected) return false;
-  const a = Buffer.from(String(provided));
-  const b = Buffer.from(String(expected));
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
 
 const server = http.createServer((req, res) => {
   let reqPath = req.url.split('?')[0];
-
-  // E-Wallet DANA Webhook Route for Local Development
-  if (reqPath === '/api/ewallet-webhook') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-    if (req.method === 'OPTIONS') {
-      res.writeHead(200);
-      return res.end();
-    }
-
-    const urlObj = new URL(req.url, `http://${req.headers.host}`);
-    const queryParams = Object.fromEntries(urlObj.searchParams.entries());
-
-    const handleWebhookRequest = (bodyParams) => {
-      const params = { ...queryParams, ...(bodyParams || {}) };
-      const safeUserId = String(params.userId || 'default').replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
-      const sendJson = (statusCode, payload) => {
-        res.writeHead(statusCode, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, no-cache' });
-        return res.end(JSON.stringify(payload));
-      };
-
-      if (req.method === 'GET' && params.action === 'config') {
-        const cfg = localEwalletConfigs[safeUserId] || null;
-        return sendJson(200, {
-          configured: Boolean(cfg && cfg.token),
-          token: cfg ? cfg.token : null,
-          provider: 'dana',
-          lastEventAt: cfg ? cfg.lastEventAt || null : null
-        });
-      }
-
-      if (req.method === 'POST' && params.action === 'setup') {
-        const regenerate = params.regenerate === true || params.regenerate === 'true';
-        const existingCfg = localEwalletConfigs[safeUserId];
-        if (existingCfg && existingCfg.token && !regenerate) {
-          return sendJson(200, {
-            success: true,
-            token: existingCfg.token,
-            provider: 'dana',
-            lastEventAt: existingCfg.lastEventAt || null
-          });
-        }
-        const newToken = crypto.randomBytes(16).toString('hex');
-        const newCfg = {
-          token: newToken,
-          provider: 'dana',
-          enabled: true,
-          createdAt: new Date().toISOString(),
-          lastEventAt: null
-        };
-        localEwalletConfigs[safeUserId] = newCfg;
-        return sendJson(200, {
-          success: true,
-          token: newToken,
-          provider: 'dana',
-          lastEventAt: null
-        });
-      }
-
-      if (req.method !== 'POST' && req.method !== 'GET') {
-        return sendJson(405, { error: 'Method not allowed' });
-      }
-
-      const cfg = localEwalletConfigs[safeUserId];
-      if (!cfg || !cfg.token || !safeTokenMatch(params.token, cfg.token)) {
-        return sendJson(401, { error: 'Token webhook tidak valid' });
-      }
-
-      const parsed = parseDanaNotification({
-        title: params.title,
-        text: params.text || params.message || params.notification || '',
-        source: params.app || params.source || 'DANA',
-        date: params.date
-      });
-
-      if (parsed.ignored) {
-        return sendJson(200, { success: true, ignored: true, reason: parsed.reason });
-      }
-
-      const dataKey = `data_${safeUserId}`;
-      const existingEntry = localSyncData[dataKey];
-      const rawData = existingEntry ? existingEntry.data : null;
-      const existingTx = Array.isArray(rawData)
-        ? rawData
-        : rawData && Array.isArray(rawData.transactions)
-          ? rawData.transactions
-          : [];
-
-      const tx = parsed.transaction;
-      const duplicate = existingTx.find(
-        (item) =>
-          item &&
-          item.amount === tx.amount &&
-          item.type === tx.type &&
-          item.date === tx.date &&
-          item.notes === tx.notes &&
-          Math.abs(Date.now() - (Number(item.createdAtMs) || 0)) < 90000
-      );
-
-      if (duplicate) {
-        return sendJson(200, { success: true, duplicate: true, transaction: duplicate });
-      }
-
-      const nowIso = new Date().toISOString();
-      const nextTx = [tx, ...existingTx];
-      localSyncData[dataKey] = {
-        data: { transactions: nextTx, updatedAt: Date.now() },
-        lastUpdated: nowIso
-      };
-      cfg.lastEventAt = nowIso;
-
-      return sendJson(200, { success: true, transaction: tx });
-    };
-
-    if (req.method === 'POST') {
-      let body = '';
-      req.on('data', chunk => { body += chunk; });
-      req.on('end', () => {
-        let parsedBody = {};
-        const trimmed = body.trim();
-        if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-          try {
-            parsedBody = JSON.parse(trimmed);
-          } catch (e) {
-            parsedBody = {};
-          }
-        } else if (trimmed.includes('=')) {
-          parsedBody = Object.fromEntries(new URLSearchParams(trimmed));
-        }
-        return handleWebhookRequest(parsedBody);
-      });
-      return;
-    }
-
-    return handleWebhookRequest({});
-  }
 
   // API Sync Route for Local Development
   if (reqPath === '/api/sync') {
