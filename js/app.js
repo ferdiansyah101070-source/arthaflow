@@ -28,6 +28,89 @@ const ICONS = {
   trash: `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>`
 };
 
+function normalizeDeletedIds(ids) {
+  if (!Array.isArray(ids)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const raw of ids) {
+    if (raw === null || raw === undefined) continue;
+    const id = String(raw).trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return out.length > 2000 ? out.slice(-2000) : out;
+}
+
+function filterOutDeletedTransactions(list, deletedIds) {
+  if (!Array.isArray(list)) return [];
+  const delSet = new Set(normalizeDeletedIds(deletedIds));
+  if (delSet.size === 0) return list;
+  return list.filter(t => t && !delSet.has(String(t.id)));
+}
+
+function resolveCloudSyncState({
+  localTx = [],
+  localDeletedIds = [],
+  localUpdatedAt = 0,
+  localDirty = false,
+  remoteTx = null,
+  remoteDeletedIds = [],
+  remoteUpdatedAt = 0,
+  now = Date.now()
+}) {
+  const normLocalDel = normalizeDeletedIds(localDeletedIds);
+  const normRemoteDel = normalizeDeletedIds(remoteDeletedIds);
+  const mergedDeletedIds = normalizeDeletedIds([...normLocalDel, ...normRemoteDel]);
+  const cleanLocalTx = filterOutDeletedTransactions(localTx, mergedDeletedIds);
+  const localWasDirty = Boolean(localDirty);
+
+  if (remoteTx === null) {
+    const localChanged = cleanLocalTx.length !== localTx.length || mergedDeletedIds.length !== normLocalDel.length;
+    return {
+      transactions: cleanLocalTx,
+      deletedIds: mergedDeletedIds,
+      updatedAt: localUpdatedAt,
+      shouldUpdateLocal: localChanged,
+      shouldPush: cleanLocalTx.length > 0 || mergedDeletedIds.length > 0 || localWasDirty
+    };
+  }
+
+  const cleanRemoteTx = filterOutDeletedTransactions(remoteTx, mergedDeletedIds);
+  const remoteHadZombie = cleanRemoteTx.length !== remoteTx.length;
+  const remoteMissingDeletes = mergedDeletedIds.length !== normRemoteDel.length;
+
+  if (localWasDirty || localUpdatedAt > remoteUpdatedAt) {
+    return {
+      transactions: cleanLocalTx,
+      deletedIds: mergedDeletedIds,
+      updatedAt: Math.max(now, localUpdatedAt, remoteUpdatedAt + 1),
+      shouldUpdateLocal: cleanLocalTx.length !== localTx.length || mergedDeletedIds.length !== normLocalDel.length,
+      shouldPush: true
+    };
+  }
+
+  if (remoteUpdatedAt > localUpdatedAt) {
+    const needsCloudPurge = remoteHadZombie || remoteMissingDeletes;
+    return {
+      transactions: cleanRemoteTx,
+      deletedIds: mergedDeletedIds,
+      updatedAt: needsCloudPurge ? Math.max(now, remoteUpdatedAt + 1) : remoteUpdatedAt,
+      shouldUpdateLocal: true,
+      shouldPush: needsCloudPurge
+    };
+  }
+
+  const needsCloudPurge = remoteHadZombie || remoteMissingDeletes;
+  return {
+    transactions: cleanLocalTx,
+    deletedIds: mergedDeletedIds,
+    updatedAt: needsCloudPurge ? Math.max(now, localUpdatedAt + 1) : localUpdatedAt,
+    shouldUpdateLocal: cleanLocalTx.length !== localTx.length || mergedDeletedIds.length !== normLocalDel.length,
+    shouldPush: needsCloudPurge
+  };
+}
+
 class ArthaFlowApp {
   constructor() {
     this.storageKey = 'arthaflow_transactions_v1';
@@ -39,6 +122,7 @@ class ArthaFlowApp {
     this.users = [];
     this.authMode = 'login'; // 'login' or 'register'
     this.transactions = [];
+    this.deletedIds = [];
     this.categories = DEFAULT_CATEGORIES;
     this.editingTxId = null;
     this.isBalanceHidden = false;
@@ -129,6 +213,61 @@ class ArthaFlowApp {
     return 'arthaflow_tx_meta_default';
   }
 
+  getUserDeletedKey() {
+    if (this.currentUser && this.currentUser.id) {
+      return `arthaflow_tx_deleted_${this.currentUser.id}`;
+    }
+    return 'arthaflow_tx_deleted_default';
+  }
+
+  getUserDirtyKey() {
+    if (this.currentUser && this.currentUser.id) {
+      return `arthaflow_tx_dirty_${this.currentUser.id}`;
+    }
+    return 'arthaflow_tx_dirty_default';
+  }
+
+  normalizeDeletedIds(ids) {
+    return normalizeDeletedIds(ids);
+  }
+
+  loadDeletedIds() {
+    try {
+      const raw = localStorage.getItem(this.getUserDeletedKey());
+      return raw ? normalizeDeletedIds(JSON.parse(raw)) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  saveDeletedIds(ids) {
+    this.deletedIds = normalizeDeletedIds(ids);
+    localStorage.setItem(this.getUserDeletedKey(), JSON.stringify(this.deletedIds));
+  }
+
+  markDeletedIds(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return;
+    this.saveDeletedIds([...this.deletedIds, ...ids]);
+  }
+
+  unmarkDeletedIds(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return;
+    const restoreSet = new Set(ids.map(String));
+    this.saveDeletedIds(this.deletedIds.filter(id => !restoreSet.has(String(id))));
+  }
+
+  hasLocalDirty() {
+    return localStorage.getItem(this.getUserDirtyKey()) === '1';
+  }
+
+  setLocalDirty(flag) {
+    localStorage.setItem(this.getUserDirtyKey(), flag ? '1' : '0');
+  }
+
+  filterOutDeleted(list, deletedIds = this.deletedIds) {
+    return filterOutDeletedTransactions(list, deletedIds);
+  }
+
   getLocalUpdatedAt() {
     const raw = localStorage.getItem(this.getUserMetaKey());
     const parsed = raw ? Number(raw) : 0;
@@ -144,9 +283,11 @@ class ArthaFlowApp {
   loadTransactions() {
     if (!this.currentUser) {
       this.transactions = [];
+      this.deletedIds = [];
       this.localUpdatedAt = 0;
       return;
     }
+    this.deletedIds = this.loadDeletedIds();
     const key = this.getUserTxKey();
     const raw = localStorage.getItem(key);
     if (raw) {
@@ -177,17 +318,29 @@ class ArthaFlowApp {
       }
       this.localUpdatedAt = 0;
     }
+
+    const cleaned = this.filterOutDeleted(this.transactions, this.deletedIds);
+    if (cleaned.length !== this.transactions.length) {
+      this.transactions = cleaned;
+      localStorage.setItem(key, JSON.stringify(this.transactions));
+      if (this.currentUser.username === 'ferdiansyah' || this.currentUser.id === 'usr_ferdiansyah') {
+        localStorage.setItem(this.storageKey, JSON.stringify(this.transactions));
+      }
+    }
   }
 
   saveTransactions() {
     if (!this.currentUser) return;
     const key = this.getUserTxKey();
-    const now = Date.now();
+    const now = Math.max(Date.now(), (this.localUpdatedAt || 0) + 1);
+    this.transactions = this.filterOutDeleted(this.transactions, this.deletedIds);
     localStorage.setItem(key, JSON.stringify(this.transactions));
     if (this.currentUser.username === 'ferdiansyah' || this.currentUser.id === 'usr_ferdiansyah') {
       localStorage.setItem(this.storageKey, JSON.stringify(this.transactions));
     }
+    this.saveDeletedIds(this.deletedIds);
     this.setLocalUpdatedAt(now);
+    this.setLocalDirty(true);
     // Sinkronisasi otomatis ke cloud jika database cloud aktif
     this.pushTransactionsToCloud(now);
   }
@@ -378,6 +531,7 @@ class ArthaFlowApp {
     localStorage.removeItem(this.sessionKey);
     this.currentUser = null;
     this.transactions = [];
+    this.deletedIds = [];
 
     // Pastikan form login bersih tanpa riwayat
     const loginUsername = document.getElementById('login-username');
@@ -660,6 +814,7 @@ class ArthaFlowApp {
   async pullTransactionsFromCloud(userId, silent = false) {
     if (!userId || this.isSyncing || this.pendingPushes > 0) return;
     const startUpdatedAt = this.localUpdatedAt || this.getLocalUpdatedAt();
+    const startDirty = this.hasLocalDirty();
     try {
       this.isSyncing = true;
       const res = await fetch(`/api/sync?userId=${encodeURIComponent(userId)}&t=${Date.now()}`, {
@@ -673,6 +828,7 @@ class ArthaFlowApp {
 
       const rawData = result ? result.data : null;
       let remoteTx = null;
+      let remoteDeletedIds = [];
       let remoteUpdatedAt = 0;
 
       if (Array.isArray(rawData)) {
@@ -680,32 +836,43 @@ class ArthaFlowApp {
         remoteUpdatedAt = result.lastUpdated ? new Date(result.lastUpdated).getTime() || 0 : 0;
       } else if (rawData && Array.isArray(rawData.transactions)) {
         remoteTx = rawData.transactions;
+        remoteDeletedIds = Array.isArray(rawData.deletedIds) ? rawData.deletedIds : [];
         remoteUpdatedAt = Number(rawData.updatedAt) || (result.lastUpdated ? new Date(result.lastUpdated).getTime() || 0 : 0);
       }
 
-      if (remoteTx === null) {
-        if (this.transactions && this.transactions.length > 0) {
-          this.pushTransactionsToCloud(startUpdatedAt || Date.now());
-        }
-        return;
-      }
+      const prevTxStr = JSON.stringify(this.transactions || []);
+      const resolved = resolveCloudSyncState({
+        localTx: this.transactions || [],
+        localDeletedIds: this.deletedIds || [],
+        localUpdatedAt: startUpdatedAt,
+        localDirty: startDirty,
+        remoteTx,
+        remoteDeletedIds,
+        remoteUpdatedAt,
+        now: Date.now()
+      });
 
-      if (remoteUpdatedAt > startUpdatedAt) {
-        const localStr = JSON.stringify(this.transactions || []);
-        const remoteStr = JSON.stringify(remoteTx);
-        this.transactions = remoteTx;
-        localStorage.setItem(this.getUserTxKey(), remoteStr);
+      if (resolved.shouldUpdateLocal) {
+        const nextTxStr = JSON.stringify(resolved.transactions);
+        this.transactions = resolved.transactions;
+        this.saveDeletedIds(resolved.deletedIds);
+        localStorage.setItem(this.getUserTxKey(), nextTxStr);
         if (this.currentUser && (this.currentUser.username === 'ferdiansyah' || this.currentUser.id === 'usr_ferdiansyah')) {
-          localStorage.setItem(this.storageKey, remoteStr);
+          localStorage.setItem(this.storageKey, nextTxStr);
         }
-        this.setLocalUpdatedAt(remoteUpdatedAt);
-        if (localStr !== remoteStr) {
+        this.setLocalUpdatedAt(resolved.updatedAt);
+        if (prevTxStr !== nextTxStr) {
           this.populateYearOptions();
           this.render();
           if (!silent) this.showToast('Data otomatis tersinkronisasi dari Cloud ☁️', 'info');
         }
-      } else if (startUpdatedAt > remoteUpdatedAt) {
-        this.pushTransactionsToCloud(startUpdatedAt);
+      }
+
+      if (resolved.shouldPush) {
+        if (resolved.updatedAt > (this.localUpdatedAt || 0)) {
+          this.setLocalUpdatedAt(resolved.updatedAt);
+        }
+        this.pushTransactionsToCloud(resolved.updatedAt);
       }
     } catch (e) {
       // Endpoint belum tersedia atau offline
@@ -718,21 +885,27 @@ class ArthaFlowApp {
     if (!this.currentUser) return;
     const userId = this.currentUser.id;
     const ts = updatedAt || this.localUpdatedAt || Date.now();
+    const cleanTx = this.filterOutDeleted(this.transactions, this.deletedIds);
 
-    // 1. Push ke API Serverless / Local Sync
+    // 1. Push ke API Serverless / Local Sync (keepalive agar tidak terpotong saat tab ditutup)
     this.pendingPushes += 1;
     try {
-      await fetch('/api/sync', {
+      const res = await fetch('/api/sync', {
         method: 'POST',
+        keepalive: true,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userId: userId,
           data: {
-            transactions: this.transactions,
+            transactions: cleanTx,
+            deletedIds: this.deletedIds,
             updatedAt: ts
           }
         })
-      }).catch(() => {});
+      }).catch(() => null);
+      if (res && res.ok && (this.localUpdatedAt || 0) <= ts) {
+        this.setLocalDirty(false);
+      }
     } catch (e) {
     } finally {
       this.pendingPushes = Math.max(0, this.pendingPushes - 1);
@@ -743,7 +916,7 @@ class ArthaFlowApp {
       const txPath = `arthaflow_data/${userId}/transactions`;
       const lastUpdatePath = `arthaflow_data/${userId}/lastUpdated`;
       const now = new Date().toISOString();
-      this.cloudDb.ref(txPath).set(this.transactions).catch(() => {});
+      this.cloudDb.ref(txPath).set(cleanTx).catch(() => {});
       this.cloudDb.ref(lastUpdatePath).set(now);
     }
   }
@@ -1703,6 +1876,7 @@ class ArthaFlowApp {
 
   deleteTransaction(id) {
     if (confirm('Yakin ingin menghapus transaksi ini?')) {
+      this.markDeletedIds([String(id)]);
       this.transactions = this.transactions.filter(t => String(t.id) !== String(id));
       this.saveTransactions();
       this.populateYearOptions();
@@ -1771,6 +1945,7 @@ class ArthaFlowApp {
       try {
         const parsed = JSON.parse(e.target.result);
         if (Array.isArray(parsed)) {
+          this.unmarkDeletedIds(parsed.map(t => t && t.id).filter(Boolean));
           this.transactions = parsed;
           this.saveTransactions();
           this.populateYearOptions();
@@ -1790,6 +1965,7 @@ class ArthaFlowApp {
   loadSampleData() {
     if (!this.currentUser) return;
     if (confirm(`Muat data contoh transaksi untuk akun "${this.currentUser.fullName}"? Data yang ada saat ini akan digabungkan.`)) {
+      this.unmarkDeletedIds(INITIAL_SAMPLE_TRANSACTIONS.map(st => st.id));
       // Merge unique sample
       const existingIds = new Set(this.transactions.map(t => t.id));
       INITIAL_SAMPLE_TRANSACTIONS.forEach(st => {
@@ -1807,6 +1983,7 @@ class ArthaFlowApp {
   resetAllData() {
     if (!this.currentUser) return;
     if (confirm(`PERINGATAN: Kosongkan seluruh data transaksi milik akun "${this.currentUser.fullName}"? Data yang dihapus tidak bisa dikembalikan.`)) {
+      this.markDeletedIds(this.transactions.map(t => String(t.id)));
       this.transactions = [];
       this.saveTransactions();
       this.populateYearOptions();
@@ -2069,7 +2246,15 @@ class ArthaFlowApp {
   }
 }
 
+ArthaFlowApp.resolveCloudSyncState = resolveCloudSyncState;
+
 // Inisialisasi Aplikasi Saat Halaman Selesai Dimuat
-document.addEventListener('DOMContentLoaded', () => {
-  window.app = new ArthaFlowApp();
-});
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', () => {
+    window.app = new ArthaFlowApp();
+  });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { ArthaFlowApp, resolveCloudSyncState, normalizeDeletedIds, filterOutDeletedTransactions };
+}

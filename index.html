@@ -151,6 +151,15 @@
           <span id="header-live-date">26 November 2026</span>
         </div>
 
+        <!-- Music Player Toggle Button -->
+        <button id="btn-music-toggle" class="header-btn btn-interactive flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl border text-xs transition-all relative shrink-0" title="Pemutar Musik Santai & MP3">
+          <span class="text-sky-400">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </span>
+          <span id="music-playing-dot" class="hidden w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+          <span class="hidden md:inline font-semibold">Musik</span>
+        </button>
+
         <!-- Cloud Real-Time Sync Status Button -->
         <button id="btn-cloud-sync" class="header-btn btn-interactive flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl border text-xs transition-all relative shrink-0" title="Status Sinkronisasi Online">
           <span id="cloud-status-icon" class="text-indigo-400">
@@ -923,6 +932,58 @@
     </div>
   </div>
 
+  <!-- ==========================================
+       FLOATING MUSIC MINI-PLAYER (LO-FI / AMBIENT / MP3)
+       ========================================== -->
+  <div id="music-mini-player" class="music-mini-player hidden no-print" role="region" aria-label="Pemutar Musik">
+    <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-700/40">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="music-eq-bars" class="music-eq-bars flex items-end gap-0.5 h-4 w-4 shrink-0" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="min-w-0">
+          <p id="music-track-title" class="music-player-title text-xs font-bold truncate">Lo-Fi Senja</p>
+          <p id="music-track-sub" class="text-[10px] text-slate-400 truncate">Musik Santai • Built-in</p>
+        </div>
+      </div>
+      <button type="button" id="btn-music-close" class="modal-close-btn p-1 rounded-lg transition-colors shrink-0" title="Tutup Panel Musik">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div id="music-progress-wrap" class="flex items-center gap-2 mb-2.5">
+      <span id="music-time-cur" class="text-[10px] font-mono-num text-slate-400 w-8">0:00</span>
+      <input type="range" id="music-progress" min="0" max="100" value="0" class="music-slider flex-1" aria-label="Progres lagu" disabled>
+      <span id="music-time-dur" class="text-[10px] font-mono-num text-slate-400 w-8 text-right">∞</span>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 mb-2.5">
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="btn-music-prev" class="music-ctrl-btn p-1.5 rounded-lg transition-colors" title="Lagu Sebelumnya">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></svg>
+        </button>
+        <button type="button" id="btn-music-play" class="w-8 h-8 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-400 hover:to-sky-400 text-white flex items-center justify-center shadow-lg shadow-indigo-500/25 transition-all" aria-label="Putar Musik">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        </button>
+        <button type="button" id="btn-music-next" class="music-ctrl-btn p-1.5 rounded-lg transition-colors" title="Lagu Berikutnya">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></svg>
+        </button>
+      </div>
+
+      <button type="button" id="btn-music-upload" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500/15 text-sky-400 hover:bg-sky-500/25 border border-sky-500/30 transition-colors" title="Tambah file MP3/audio dari perangkat">
+        + MP3
+      </button>
+      <input type="file" id="music-file-input" accept="audio/*" multiple class="hidden">
+    </div>
+
+    <div class="flex items-center gap-2 mb-2.5">
+      <button type="button" id="btn-music-mute" class="music-ctrl-btn p-1 rounded-md transition-colors" title="Bisukan / Suarakan"></button>
+      <input type="range" id="music-volume" min="0" max="100" value="45" class="music-slider flex-1" aria-label="Volume musik">
+    </div>
+
+    <div id="music-track-list" class="max-h-28 overflow-y-auto space-y-1 pr-0.5"></div>
+  </div>
+
   <!-- Application Scripts -->
   <!-- Firebase App & Realtime Database SDK (Compat for vanilla JS) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -931,6 +992,7 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="js/sample-data.js"></script>
   <script src="js/charts.js"></script>
+  <script src="js/music-player.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
