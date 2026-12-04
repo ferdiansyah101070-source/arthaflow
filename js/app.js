@@ -507,6 +507,7 @@ class ArthaFlowApp {
     this.updateUserUI(user);
     this.loadTransactions();
     this.hideAuthModal();
+    window.musicPlayer?.tryAutoPlay?.();
     this.populateYearOptions();
     this.render();
 
