@@ -1471,13 +1471,49 @@ class ArthaFlowApp {
       }
     }
 
-    // Update Virtual Titanium Card Balance
+    // Update Virtual Titanium Card Balance & Neo-Bank Mini-Stats
+    this.updateHeroCardUI(analytics);
+  }
+
+  updateHeroCardUI(analytics) {
     const heroCardBalance = document.getElementById('hero-card-balance');
+    const miniIncome = document.getElementById('hero-mini-income');
+    const miniExpense = document.getElementById('hero-mini-expense');
+    const trendPill = document.getElementById('hero-card-trend-pill');
+
     if (heroCardBalance) {
-      if (this.isBalanceHidden) {
-        heroCardBalance.textContent = 'Rp ••••••••';
+      heroCardBalance.classList.toggle('balance-masked', this.isBalanceHidden);
+      heroCardBalance.textContent = this.isBalanceHidden
+        ? 'Rp ••••••••'
+        : this.formatRupiah(analytics.netBalance);
+    }
+
+    if (miniIncome) {
+      miniIncome.textContent = this.isBalanceHidden
+        ? 'Rp ••••••'
+        : this.formatRupiah(analytics.totalIncome);
+    }
+
+    if (miniExpense) {
+      miniExpense.textContent = this.isBalanceHidden
+        ? 'Rp ••••••'
+        : this.formatRupiah(analytics.totalExpense);
+    }
+
+    if (trendPill) {
+      if (analytics.totalIncome === 0 && analytics.totalExpense === 0) {
+        trendPill.textContent = 'Siap Dicatat';
+        trendPill.className = 'wealth-trend-pill is-healthy';
+      } else if (analytics.netBalance < 0) {
+        trendPill.textContent = 'Defisit';
+        trendPill.className = 'wealth-trend-pill is-deficit';
+      } else if (analytics.expenseRatio > 85) {
+        trendPill.textContent = 'Waspada';
+        trendPill.className = 'wealth-trend-pill is-warn';
       } else {
-        heroCardBalance.textContent = this.formatRupiah(analytics.netBalance);
+        const savedPct = Math.max(0, Math.round(100 - analytics.expenseRatio));
+        trendPill.textContent = `Hemat ${savedPct}%`;
+        trendPill.className = 'wealth-trend-pill is-healthy';
       }
     }
   }
@@ -1492,10 +1528,7 @@ class ArthaFlowApp {
     }
     const filtered = this.getFilteredTransactions();
     const analytics = this.calculateAnalytics(filtered);
-    const heroCardBalance = document.getElementById('hero-card-balance');
-    if (heroCardBalance) {
-      heroCardBalance.textContent = this.isBalanceHidden ? 'Rp ••••••••' : this.formatRupiah(analytics.netBalance);
-    }
+    this.updateHeroCardUI(analytics);
   }
 
   quickAdd(title, amount, category, type = 'expense') {

@@ -217,51 +217,103 @@ header, .glass-panel, .form-input, .filter-pill, .modal-container, .auth-card, .
 }
 
 /* ==========================================================================
-   HOLOGRAPHIC TITANIUM CARD (LIQUID EMERALD FINTECH HERO CARD)
+   HOLOGRAPHIC TITANIUM CARD (NEO-BANK LIQUID EMERALD GLASS HERO CARD)
    ========================================================================== */
 .card-titanium {
   background:
-    radial-gradient(ellipse at 88% 12%, rgba(45, 212, 191, 0.3) 0%, transparent 52%),
-    radial-gradient(ellipse at 12% 94%, rgba(16, 185, 129, 0.26) 0%, transparent 48%),
-    radial-gradient(ellipse at 50% 50%, rgba(153, 246, 228, 0.08) 0%, transparent 62%),
-    linear-gradient(145deg, #0D3534 0%, #051D1E 54%, #092B2B 100%);
-  border: 1px solid rgba(153, 246, 228, 0.28);
-  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    radial-gradient(ellipse at 92% 10%, rgba(45, 212, 191, 0.34) 0%, transparent 52%),
+    radial-gradient(ellipse at 8% 95%, rgba(16, 185, 129, 0.28) 0%, transparent 50%),
+    radial-gradient(ellipse at 52% 46%, rgba(153, 246, 228, 0.1) 0%, transparent 62%),
+    linear-gradient(145deg, #0A2E2D 0%, #041718 54%, #082526 100%);
+  border: 1px solid rgba(153, 246, 228, 0.3);
+  box-shadow: 0 26px 52px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.32);
   position: relative;
   overflow: hidden;
-  border-radius: 1.5rem;
+  border-radius: 1.65rem;
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease;
 }
 [data-theme="light"] .card-titanium {
   background:
-    radial-gradient(ellipse at 88% 12%, rgba(45, 212, 191, 0.24) 0%, transparent 52%),
-    radial-gradient(ellipse at 12% 94%, rgba(16, 185, 129, 0.2) 0%, transparent 48%),
-    linear-gradient(145deg, #163E3B 0%, #0E2B2A 58%, #143635 100%);
-  border: 1px solid rgba(15, 118, 110, 0.35);
-  box-shadow: 0 20px 40px -16px rgba(14, 43, 42, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    radial-gradient(ellipse at 90% 12%, rgba(45, 212, 191, 0.24) 0%, transparent 52%),
+    radial-gradient(ellipse at 10% 94%, rgba(16, 185, 129, 0.2) 0%, transparent 48%),
+    linear-gradient(145deg, #143B38 0%, #0C2625 58%, #123332 100%);
+  border: 1px solid rgba(15, 118, 110, 0.38);
+  box-shadow: 0 20px 42px -16px rgba(14, 43, 42, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 .card-titanium::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.08) 0%, transparent 38%, transparent 68%, rgba(45, 212, 191, 0.09) 100%);
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.1) 0%, transparent 36%, transparent 66%, rgba(45, 212, 191, 0.11) 100%);
   pointer-events: none;
 }
 .card-titanium:hover {
   transform: translateY(-4px);
-  border-color: rgba(153, 246, 228, 0.48);
-  box-shadow: 0 32px 60px -16px rgba(20, 184, 166, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  border-color: rgba(153, 246, 228, 0.5);
+  box-shadow: 0 34px 62px -16px rgba(20, 184, 166, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 .card-titanium::after {
   content: '';
   position: absolute;
-  bottom: -35%;
-  right: -12%;
-  width: 240px;
-  height: 240px;
-  background: radial-gradient(circle, rgba(45, 212, 191, 0.18) 0%, rgba(16, 185, 129, 0.09) 45%, transparent 70%);
+  bottom: -36%;
+  right: -14%;
+  width: 250px;
+  height: 250px;
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.2) 0%, rgba(16, 185, 129, 0.1) 45%, transparent 70%);
   border-radius: 9999px;
   pointer-events: none;
+}
+
+.wealth-balance-value {
+  background: linear-gradient(180deg, #FFFFFF 15%, #CCFBF1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+.wealth-balance-value.balance-masked {
+  filter: blur(0.4px);
+  opacity: 0.88;
+}
+
+.wealth-cashflow-pill {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(153, 246, 228, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 0.9rem;
+}
+
+.wealth-emv-chip {
+  background: linear-gradient(135deg, #E2E8F0 0%, #CBD5E1 48%, #94A3B8 100%);
+  border-radius: 0.45rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 4px 10px -2px rgba(0, 0, 0, 0.35);
+}
+
+.wealth-trend-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+}
+.wealth-trend-pill.is-healthy {
+  background: rgba(45, 212, 191, 0.15);
+  border-color: rgba(153, 246, 228, 0.28);
+  color: #99F6E4;
+}
+.wealth-trend-pill.is-warn {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(252, 211, 77, 0.3);
+  color: #FDE68A;
+}
+.wealth-trend-pill.is-deficit {
+  background: rgba(251, 113, 133, 0.18);
+  border-color: rgba(253, 164, 175, 0.32);
+  color: #FECDD3;
 }
 
 /* Category Badge Colors */
