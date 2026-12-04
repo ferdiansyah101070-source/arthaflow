@@ -390,47 +390,6 @@ header, .glass-panel, .form-input, .filter-pill, .modal-container, .auth-card, .
   border-color: #C6D8D0;
 }
 
-.wealth-trend-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.14rem 0.55rem;
-  border-radius: 9999px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  border: 1px solid transparent;
-}
-.wealth-trend-pill.is-healthy {
-  background: rgba(45, 212, 191, 0.15);
-  border-color: rgba(153, 246, 228, 0.28);
-  color: #99F6E4;
-}
-.wealth-trend-pill.is-warn {
-  background: rgba(251, 191, 36, 0.16);
-  border-color: rgba(252, 211, 77, 0.3);
-  color: #FDE68A;
-}
-.wealth-trend-pill.is-deficit {
-  background: rgba(251, 113, 133, 0.18);
-  border-color: rgba(253, 164, 175, 0.32);
-  color: #FECDD3;
-}
-[data-theme="light"] .wealth-trend-pill.is-healthy {
-  background: rgba(15, 107, 81, 0.12);
-  border-color: rgba(15, 107, 81, 0.25);
-  color: #0F6B51;
-}
-[data-theme="light"] .wealth-trend-pill.is-warn {
-  background: rgba(154, 91, 9, 0.12);
-  border-color: rgba(154, 91, 9, 0.26);
-  color: #9A5B09;
-}
-[data-theme="light"] .wealth-trend-pill.is-deficit {
-  background: rgba(168, 45, 71, 0.12);
-  border-color: rgba(168, 45, 71, 0.26);
-  color: #A82D47;
-}
-
 /* Category Badge Colors */
 .cat-badge {
   display: inline-flex;

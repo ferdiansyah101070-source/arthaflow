@@ -1,11 +1,11 @@
 /**
  * ARTHAFLOW - INVISIBLE BACKGROUND MUSIC CONTROLLER
- * Auto-plays Bruno Major - Easily in a continuous infinite loop with zero visible UI.
+ * Auto-plays TULUS - Teh Hijau in a continuous infinite loop with zero visible UI.
  */
 
 class ArthaFlowBackgroundMusic {
   constructor() {
-    this.videoIds = ['XTKn5fTBGeQ', 'sRJ4RywOPvA']; // Official Audio primary, Official Video fallback
+    this.videoIds = ['RO75uUZiAw0', 'zyLmavBAY7k']; // TULUS - Teh Hijau (Official Lyric Video primary, Official MV fallback)
     this.videoIndex = 0;
     this.hostId = 'bgm-youtube-host';
     this.player = null;

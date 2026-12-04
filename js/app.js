@@ -1479,7 +1479,6 @@ class ArthaFlowApp {
     const heroCardBalance = document.getElementById('hero-card-balance');
     const miniIncome = document.getElementById('hero-mini-income');
     const miniExpense = document.getElementById('hero-mini-expense');
-    const trendPill = document.getElementById('hero-card-trend-pill');
     const txCountEl = document.getElementById('hero-tx-count');
     const barIn = document.getElementById('hero-flow-bar-in');
     const barOut = document.getElementById('hero-flow-bar-out');
@@ -1517,23 +1516,6 @@ class ArthaFlowApp {
         const outPct = 100 - inPct;
         barIn.style.width = `${inPct}%`;
         barOut.style.width = `${outPct}%`;
-      }
-    }
-
-    if (trendPill) {
-      if (analytics.totalIncome === 0 && analytics.totalExpense === 0) {
-        trendPill.textContent = 'Siap Dicatat';
-        trendPill.className = 'wealth-trend-pill is-healthy';
-      } else if (analytics.netBalance < 0) {
-        trendPill.textContent = 'Defisit';
-        trendPill.className = 'wealth-trend-pill is-deficit';
-      } else if (analytics.expenseRatio > 85) {
-        trendPill.textContent = 'Waspada';
-        trendPill.className = 'wealth-trend-pill is-warn';
-      } else {
-        const savedPct = Math.max(0, Math.round(100 - analytics.expenseRatio));
-        trendPill.textContent = `Hemat ${savedPct}%`;
-        trendPill.className = 'wealth-trend-pill is-healthy';
       }
     }
 
