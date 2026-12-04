@@ -2215,12 +2215,45 @@ class ArthaFlowApp {
       }
     });
 
-    // FAB Button & Peek Balance
+    // Floating Dock Navigation & Peek Balance
     document.getElementById('fab-add-tx')?.addEventListener('click', () => this.openModal(false));
     document.getElementById('btn-peek-balance')?.addEventListener('click', () => this.togglePeekBalance());
 
+    const dockBtns = document.querySelectorAll('#floating-nav-dock .dock-nav-btn[data-dock-target]');
+    const setActiveDock = (targetId) => {
+      dockBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-dock-target') === targetId);
+      });
+    };
+
+    dockBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-dock-target');
+        setActiveDock(targetId);
+        if (targetId === 'section-hero') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
     // Safe mobile scroll - do not run expensive canvas re-renders during active scrolling
     window.addEventListener('scroll', () => {
+      // Scroll-spy for floating dock active pill
+      if (dockBtns.length > 0) {
+        const scrollY = window.scrollY || 0;
+        const analyticsTop = (document.getElementById('section-analytics')?.offsetTop || 99999) - 220;
+        const historyTop = (document.getElementById('section-history')?.offsetTop || 99999) - 220;
+        if (scrollY >= analyticsTop) {
+          setActiveDock('section-analytics');
+        } else if (scrollY >= historyTop) {
+          setActiveDock('section-history');
+        } else {
+          setActiveDock('section-hero');
+        }
+      }
+
       // Only clear tooltip if one is actively open, without calling full update
       if (this.chartEngine?.trendChartInstance?.tooltip?._active?.length > 0) {
         this.chartEngine.trendChartInstance.tooltip.setActiveElements([], { x: 0, y: 0 });

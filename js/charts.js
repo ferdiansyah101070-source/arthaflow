@@ -18,15 +18,15 @@ class ChartEngine {
   getThemeColors() {
     const isDark = this.isDarkTheme();
     return {
-      text: isDark ? '#9CA3AF' : '#64748B',
-      textMain: isDark ? '#F9FAFB' : '#0F172A',
-      grid: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
-      cardBg: isDark ? '#111827' : '#FFFFFF',
-      border: isDark ? '#1F2937' : '#E2E8F0',
-      income: isDark ? '#10B981' : '#059669',
-      incomeBg: isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(5, 150, 105, 0.15)',
-      expense: isDark ? '#F43F5E' : '#E11D48',
-      expenseBg: isDark ? 'rgba(244, 63, 94, 0.2)' : 'rgba(225, 29, 72, 0.15)'
+      text: isDark ? '#92BDB6' : '#526E67',
+      textMain: isDark ? '#F0FDFA' : '#172B27',
+      grid: isDark ? 'rgba(153, 246, 228, 0.08)' : 'rgba(23, 43, 39, 0.07)',
+      cardBg: isDark ? '#082222' : '#F4F8F5',
+      border: isDark ? 'rgba(153, 246, 228, 0.18)' : '#C6D8D0',
+      income: isDark ? '#2DD4BF' : '#0F6B51',
+      incomeBg: isDark ? 'rgba(45, 212, 191, 0.22)' : 'rgba(15, 107, 81, 0.16)',
+      expense: isDark ? '#FB7185' : '#A82D47',
+      expenseBg: isDark ? 'rgba(251, 113, 133, 0.22)' : 'rgba(168, 45, 71, 0.15)'
     };
   }
 
