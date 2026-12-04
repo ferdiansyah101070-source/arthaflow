@@ -217,51 +217,73 @@ header, .glass-panel, .form-input, .filter-pill, .modal-container, .auth-card, .
 }
 
 /* ==========================================================================
-   HOLOGRAPHIC TITANIUM CARD (NEO-BANK LIQUID EMERALD GLASS HERO CARD)
+   WEALTH PORTFOLIO BENTO PANEL (COPILOT / MONARCH INSPIRED, NON-BANK CARD)
    ========================================================================== */
-.card-titanium {
+[data-theme="dark"] .wealth-portfolio-panel {
   background:
-    radial-gradient(ellipse at 92% 10%, rgba(45, 212, 191, 0.34) 0%, transparent 52%),
-    radial-gradient(ellipse at 8% 95%, rgba(16, 185, 129, 0.28) 0%, transparent 50%),
-    radial-gradient(ellipse at 52% 46%, rgba(153, 246, 228, 0.1) 0%, transparent 62%),
-    linear-gradient(145deg, #0A2E2D 0%, #041718 54%, #082526 100%);
-  border: 1px solid rgba(153, 246, 228, 0.3);
-  box-shadow: 0 26px 52px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  position: relative;
-  overflow: hidden;
+    radial-gradient(ellipse at 92% 8%, rgba(45, 212, 191, 0.24) 0%, transparent 55%),
+    radial-gradient(ellipse at 10% 95%, rgba(16, 185, 129, 0.16) 0%, transparent 50%),
+    linear-gradient(155deg, rgba(12, 46, 45, 0.84) 0%, rgba(5, 22, 23, 0.92) 100%) !important;
+  border: 1px solid rgba(153, 246, 228, 0.24) !important;
   border-radius: 1.65rem;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease;
+  box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
 }
-[data-theme="light"] .card-titanium {
-  background:
-    radial-gradient(ellipse at 90% 12%, rgba(45, 212, 191, 0.24) 0%, transparent 52%),
-    radial-gradient(ellipse at 10% 94%, rgba(16, 185, 129, 0.2) 0%, transparent 48%),
-    linear-gradient(145deg, #143B38 0%, #0C2625 58%, #123332 100%);
-  border: 1px solid rgba(15, 118, 110, 0.38);
-  box-shadow: 0 20px 42px -16px rgba(14, 43, 42, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+[data-theme="light"] .wealth-portfolio-panel {
+  background: linear-gradient(155deg, rgba(221, 238, 231, 0.94) 0%, rgba(244, 248, 245, 0.97) 100%) !important;
+  border: 1px solid #B9D1C7 !important;
+  border-radius: 1.65rem;
+  box-shadow: 0 14px 32px -14px rgba(23, 43, 39, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
 }
-.card-titanium::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.1) 0%, transparent 36%, transparent 66%, rgba(45, 212, 191, 0.11) 100%);
-  pointer-events: none;
+
+.wealth-crest-text {
+  color: #5EEAD4;
 }
-.card-titanium:hover {
-  transform: translateY(-4px);
-  border-color: rgba(153, 246, 228, 0.5);
-  box-shadow: 0 34px 62px -16px rgba(20, 184, 166, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+[data-theme="light"] .wealth-crest-text {
+  color: #0F766E;
 }
-.card-titanium::after {
-  content: '';
-  position: absolute;
-  bottom: -36%;
-  right: -14%;
-  width: 250px;
-  height: 250px;
-  background: radial-gradient(circle, rgba(45, 212, 191, 0.2) 0%, rgba(16, 185, 129, 0.1) 45%, transparent 70%);
-  border-radius: 9999px;
-  pointer-events: none;
+
+.wealth-brand-word {
+  color: #F0FDFA;
+}
+[data-theme="light"] .wealth-brand-word {
+  color: #172B27;
+}
+
+.wealth-eyebrow {
+  color: #99C7C0;
+}
+[data-theme="light"] .wealth-eyebrow {
+  color: #526E67;
+}
+
+.wealth-active-pill {
+  background: rgba(45, 212, 191, 0.14);
+  border: 1px solid rgba(153, 246, 228, 0.25);
+  color: #CCFBF1;
+}
+[data-theme="light"] .wealth-active-pill {
+  background: rgba(15, 118, 110, 0.12);
+  border: 1px solid rgba(15, 118, 110, 0.24);
+  color: #0F6B51;
+}
+
+.wealth-peek-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(153, 246, 228, 0.2);
+  color: #CCFBF1;
+}
+.wealth-peek-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+[data-theme="light"] .wealth-peek-btn {
+  background: #DCE8E2;
+  border: 1px solid #C6D8D0;
+  color: #172B27;
+}
+[data-theme="light"] .wealth-peek-btn:hover {
+  background: #C6D8D0;
+  color: #0F766E;
 }
 
 .wealth-balance-value {
@@ -271,23 +293,101 @@ header, .glass-panel, .form-input, .filter-pill, .modal-container, .auth-card, .
   color: transparent;
   transition: filter 0.2s ease, opacity 0.2s ease;
 }
+[data-theme="light"] .wealth-balance-value {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: #172B27;
+}
 .wealth-balance-value.balance-masked {
   filter: blur(0.4px);
   opacity: 0.88;
 }
 
-.wealth-cashflow-pill {
-  background: rgba(255, 255, 255, 0.055);
-  border: 1px solid rgba(153, 246, 228, 0.14);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-radius: 0.9rem;
+/* Embedded Sparkline */
+.wealth-spark-line {
+  stroke: #2DD4BF;
+}
+.wealth-spark-dot {
+  fill: #99F6E4;
+}
+.wealth-spark-stop-top {
+  stop-color: #2DD4BF;
+  stop-opacity: 0.34;
+}
+.wealth-spark-stop-bottom {
+  stop-color: #2DD4BF;
+  stop-opacity: 0;
+}
+[data-theme="light"] .wealth-spark-line {
+  stroke: #0F766E;
+}
+[data-theme="light"] .wealth-spark-dot {
+  fill: #0F766E;
+}
+[data-theme="light"] .wealth-spark-stop-top {
+  stop-color: #0F766E;
+  stop-opacity: 0.2;
+}
+[data-theme="light"] .wealth-spark-stop-bottom {
+  stop-color: #0F766E;
+  stop-opacity: 0;
 }
 
-.wealth-emv-chip {
-  background: linear-gradient(135deg, #E2E8F0 0%, #CBD5E1 48%, #94A3B8 100%);
-  border-radius: 0.45rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 4px 10px -2px rgba(0, 0, 0, 0.35);
+.wealth-split-tile {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(153, 246, 228, 0.14);
+  border-radius: 0.9rem;
+}
+[data-theme="light"] .wealth-split-tile {
+  background: rgba(244, 248, 245, 0.88);
+  border-color: #C6D8D0;
+}
+
+.wealth-income-val {
+  color: #5EEAD4;
+}
+[data-theme="light"] .wealth-income-val {
+  color: #0F6B51;
+}
+
+.wealth-expense-val {
+  color: #FDA4AF;
+}
+[data-theme="light"] .wealth-expense-val {
+  color: #A82D47;
+}
+
+.wealth-ratio-track {
+  background: rgba(153, 246, 228, 0.12);
+}
+[data-theme="light"] .wealth-ratio-track {
+  background: #D2E2DA;
+}
+
+.wealth-footer-bar {
+  border-top: 1px solid rgba(153, 246, 228, 0.14);
+}
+[data-theme="light"] .wealth-footer-bar {
+  border-top-color: #C6D8D0;
+}
+
+.wealth-holder-name {
+  color: #E2F8F5;
+}
+[data-theme="light"] .wealth-holder-name {
+  color: #35504A;
+}
+
+.wealth-tx-pill {
+  background: rgba(153, 246, 228, 0.12);
+  color: #CCFBF1;
+  border: 1px solid rgba(153, 246, 228, 0.2);
+}
+[data-theme="light"] .wealth-tx-pill {
+  background: #DCE8E2;
+  color: #35504A;
+  border-color: #C6D8D0;
 }
 
 .wealth-trend-pill {
@@ -314,6 +414,21 @@ header, .glass-panel, .form-input, .filter-pill, .modal-container, .auth-card, .
   background: rgba(251, 113, 133, 0.18);
   border-color: rgba(253, 164, 175, 0.32);
   color: #FECDD3;
+}
+[data-theme="light"] .wealth-trend-pill.is-healthy {
+  background: rgba(15, 107, 81, 0.12);
+  border-color: rgba(15, 107, 81, 0.25);
+  color: #0F6B51;
+}
+[data-theme="light"] .wealth-trend-pill.is-warn {
+  background: rgba(154, 91, 9, 0.12);
+  border-color: rgba(154, 91, 9, 0.26);
+  color: #9A5B09;
+}
+[data-theme="light"] .wealth-trend-pill.is-deficit {
+  background: rgba(168, 45, 71, 0.12);
+  border-color: rgba(168, 45, 71, 0.26);
+  color: #A82D47;
 }
 
 /* Category Badge Colors */
@@ -638,7 +753,7 @@ header, .glass-panel, .form-input, .filter-pill, .modal-container, .auth-card, .
   .print-only {
     display: block !important;
   }
-  .glass-panel, .card-titanium {
+  .glass-panel, .wealth-portfolio-panel {
     border: 1px solid #CBD5E1 !important;
     box-shadow: none !important;
     backdrop-filter: none !important;

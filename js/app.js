@@ -1424,14 +1424,14 @@ class ArthaFlowApp {
     const filtered = this.getFilteredTransactions();
     const analytics = this.calculateAnalytics(filtered);
 
-    this.renderSummaryCards(analytics);
+    this.renderSummaryCards(analytics, filtered);
     this.renderActiveFilterLabel();
     this.renderTransactionList(filtered);
     this.renderCategoryBreakdownList(analytics.categoryBreakdown, analytics.totalExpense);
     this.updateCharts(filtered, analytics);
   }
 
-  renderSummaryCards(analytics) {
+  renderSummaryCards(analytics, filteredList = []) {
     const elBalance = document.getElementById('stat-balance');
     const elIncome = document.getElementById('stat-income');
     const elExpense = document.getElementById('stat-expense');
@@ -1471,15 +1471,18 @@ class ArthaFlowApp {
       }
     }
 
-    // Update Virtual Titanium Card Balance & Neo-Bank Mini-Stats
-    this.updateHeroCardUI(analytics);
+    // Update Wealth Portfolio Balance Panel & Live Sparkline
+    this.updateHeroCardUI(analytics, filteredList);
   }
 
-  updateHeroCardUI(analytics) {
+  updateHeroCardUI(analytics, filteredList = []) {
     const heroCardBalance = document.getElementById('hero-card-balance');
     const miniIncome = document.getElementById('hero-mini-income');
     const miniExpense = document.getElementById('hero-mini-expense');
     const trendPill = document.getElementById('hero-card-trend-pill');
+    const txCountEl = document.getElementById('hero-tx-count');
+    const barIn = document.getElementById('hero-flow-bar-in');
+    const barOut = document.getElementById('hero-flow-bar-out');
 
     if (heroCardBalance) {
       heroCardBalance.classList.toggle('balance-masked', this.isBalanceHidden);
@@ -1500,6 +1503,23 @@ class ArthaFlowApp {
         : this.formatRupiah(analytics.totalExpense);
     }
 
+    if (txCountEl) {
+      txCountEl.textContent = `${filteredList.length} Transaksi`;
+    }
+
+    if (barIn && barOut) {
+      const totalFlow = (analytics.totalIncome || 0) + (analytics.totalExpense || 0);
+      if (totalFlow <= 0) {
+        barIn.style.width = '50%';
+        barOut.style.width = '0%';
+      } else {
+        const inPct = Math.round(((analytics.totalIncome || 0) / totalFlow) * 100);
+        const outPct = 100 - inPct;
+        barIn.style.width = `${inPct}%`;
+        barOut.style.width = `${outPct}%`;
+      }
+    }
+
     if (trendPill) {
       if (analytics.totalIncome === 0 && analytics.totalExpense === 0) {
         trendPill.textContent = 'Siap Dicatat';
@@ -1516,6 +1536,72 @@ class ArthaFlowApp {
         trendPill.className = 'wealth-trend-pill is-healthy';
       }
     }
+
+    this.renderHeroSparkline(filteredList);
+  }
+
+  renderHeroSparkline(filteredList = []) {
+    const lineEl = document.getElementById('hero-sparkline-line');
+    const areaEl = document.getElementById('hero-sparkline-area');
+    const dotEl = document.getElementById('hero-sparkline-dot');
+    if (!lineEl || !areaEl || !dotEl) return;
+
+    const fallbackLine = 'M 0 42 Q 80 35, 160 40 T 320 34';
+    if (this.isBalanceHidden || !Array.isArray(filteredList) || filteredList.length === 0) {
+      lineEl.setAttribute('d', fallbackLine);
+      areaEl.setAttribute('d', `${fallbackLine} L 320 64 L 0 64 Z`);
+      dotEl.setAttribute('cx', '316');
+      dotEl.setAttribute('cy', '34');
+      return;
+    }
+
+    const dailyMap = {};
+    filteredList.forEach((tx) => {
+      if (!tx || !tx.date) return;
+      const amt = Number(tx.amount) || 0;
+      const signed = tx.type === 'income' ? amt : -amt;
+      dailyMap[tx.date] = (dailyMap[tx.date] || 0) + signed;
+    });
+
+    const dates = Object.keys(dailyMap).sort().slice(-14);
+    if (dates.length < 2) {
+      lineEl.setAttribute('d', fallbackLine);
+      areaEl.setAttribute('d', `${fallbackLine} L 320 64 L 0 64 Z`);
+      dotEl.setAttribute('cx', '316');
+      dotEl.setAttribute('cy', '34');
+      return;
+    }
+
+    let running = 0;
+    const values = dates.map((d) => {
+      running += dailyMap[d];
+      return running;
+    });
+
+    const minV = Math.min(...values);
+    const maxV = Math.max(...values);
+    const span = maxV - minV;
+
+    const pts = values.map((v, idx) => {
+      const x = Number(((idx / (values.length - 1)) * 314 + 3).toFixed(1));
+      const norm = span === 0 ? 0.5 : (v - minV) / span;
+      const y = Number((52 - norm * 40).toFixed(1));
+      return [x, y];
+    });
+
+    let d = `M ${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      const cx = Number(((x0 + x1) / 2).toFixed(1));
+      d += ` C ${cx} ${y0}, ${cx} ${y1}, ${x1} ${y1}`;
+    }
+
+    const last = pts[pts.length - 1];
+    lineEl.setAttribute('d', d);
+    areaEl.setAttribute('d', `${d} L ${last[0]} 64 L ${pts[0][0]} 64 Z`);
+    dotEl.setAttribute('cx', String(last[0]));
+    dotEl.setAttribute('cy', String(last[1]));
   }
 
   togglePeekBalance() {
@@ -1528,7 +1614,7 @@ class ArthaFlowApp {
     }
     const filtered = this.getFilteredTransactions();
     const analytics = this.calculateAnalytics(filtered);
-    this.updateHeroCardUI(analytics);
+    this.updateHeroCardUI(analytics, filtered);
   }
 
   quickAdd(title, amount, category, type = 'expense') {

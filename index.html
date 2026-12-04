@@ -211,119 +211,95 @@
          ========================================== -->
     <section id="section-hero" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
       
-      <!-- Left Column (5 Cols): ArthaFlow Neo-Bank Liquid Emerald Total Saldo Card -->
+      <!-- Left Column (5 Cols): ArthaFlow Net Worth Portfolio Bento Panel (Non-Bank Card) -->
       <div class="lg:col-span-5 flex flex-col">
-        <div class="w-full h-full card-titanium wealth-card-neo p-6 sm:p-7 flex flex-col justify-between text-white select-none shadow-2xl relative min-h-[270px]">
+        <div class="w-full h-full glass-panel wealth-portfolio-panel p-6 sm:p-7 flex flex-col justify-between select-none relative min-h-[290px] overflow-hidden">
 
-          <!-- Decorative Ambient Silk Wave SVG -->
-          <svg class="wealth-card-wave absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 420 280" preserveAspectRatio="none" fill="none" aria-hidden="true">
-            <path d="M-20 215C65 165 130 245 225 190C315 138 365 95 445 125" stroke="url(#wealthWaveGrad)" stroke-width="1.4" stroke-opacity="0.45"/>
-            <path d="M-30 242C80 185 155 268 260 205C340 156 385 125 450 150" stroke="url(#wealthWaveGrad)" stroke-width="1" stroke-opacity="0.24"/>
-            <defs>
-              <linearGradient id="wealthWaveGrad" x1="0" y1="220" x2="420" y2="110" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0"/>
-                <stop offset="50%" stop-color="#99F6E4" stop-opacity="0.8"/>
-                <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
-              </linearGradient>
-            </defs>
-          </svg>
-
-          <!-- Top Row: Minimalist Neo-Bank Header -->
+          <!-- Top Header Row -->
           <div class="relative z-10 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-teal-400 via-emerald-300 to-cyan-300 p-[1.5px] shadow-lg shadow-teal-500/25 shrink-0">
-                <div class="w-full h-full bg-[#051D1E] rounded-[14px] flex items-center justify-center">
-                  <span class="font-black text-[11px] tracking-wider bg-gradient-to-tr from-teal-200 to-emerald-200 bg-clip-text text-transparent">MF</span>
+              <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-teal-400 via-emerald-300 to-cyan-300 p-[1.5px] shadow-lg shadow-teal-500/20 shrink-0">
+                <div class="brand-logo-inner w-full h-full rounded-[14px] flex items-center justify-center">
+                  <span class="wealth-crest-text font-black text-[11px] tracking-wider">MF</span>
                 </div>
               </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="font-black text-sm tracking-[0.16em] text-white leading-none">ARTHAFLOW</span>
-                  <span class="px-2 py-0.5 rounded-full bg-teal-400/15 border border-teal-300/25 text-[9px] font-mono font-bold tracking-widest text-teal-200/90">IDR</span>
-                </div>
-                <span class="text-[10px] font-medium tracking-[0.18em] text-teal-200/70 uppercase block mt-1">Liquid Vault</span>
-              </div>
+              <span class="wealth-brand-word font-black text-sm tracking-[0.16em] leading-none">ARTHAFLOW</span>
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
-              <svg class="text-teal-200/60" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12.55a11 11 0 0 1 0-1.1"/>
-                <path d="M8.5 15a7 7 0 0 1 0-6"/>
-                <path d="M12 17.5a3.5 3.5 0 0 1 0-11"/>
-              </svg>
-              <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-400/12 border border-teal-300/25">
+              <div class="wealth-active-pill flex items-center gap-1.5 px-2.5 py-1 rounded-full">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="text-[10px] font-bold tracking-wider text-teal-100 uppercase">Aktif</span>
+                <span class="text-[10px] font-bold tracking-wider uppercase">Aktif</span>
               </div>
-            </div>
-          </div>
-
-          <!-- Centerpiece: Hero Total Saldo Spotlight + Mini Cashflow Strip -->
-          <div class="relative z-10 my-5">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-100/80">Total Saldo</span>
-                <span id="hero-card-trend-pill" class="wealth-trend-pill is-healthy">Siap Dicatat</span>
-              </div>
-              <button id="btn-peek-balance" class="flex items-center justify-center w-7 h-7 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-teal-200/20 text-teal-100 hover:text-white transition-all shrink-0" title="Sembunyikan / Tampilkan Saldo">
+              <button id="btn-peek-balance" class="wealth-peek-btn flex items-center justify-center w-8 h-8 rounded-full transition-all shrink-0" title="Sembunyikan / Tampilkan Saldo">
                 <svg id="peek-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
+          </div>
 
-            <div id="hero-card-balance" class="wealth-balance-value text-3xl sm:text-[38px] font-black font-mono-num tracking-tight leading-none truncate">
-              Rp 0
+          <!-- Hero Balance Block -->
+          <div class="relative z-10 mt-4">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="wealth-eyebrow text-[11px] font-semibold uppercase tracking-[0.16em]">Total Saldo</span>
+              <span id="hero-card-trend-pill" class="wealth-trend-pill is-healthy">Siap Dicatat</span>
             </div>
-
-            <!-- Compact 2-Column Frosted Glass Mini Cashflow Strip -->
-            <div class="grid grid-cols-2 gap-2.5 mt-4">
-              <div class="wealth-cashflow-pill px-3 py-2 flex items-center justify-between gap-2 min-w-0">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="w-5 h-5 rounded-full bg-emerald-400/15 text-emerald-300 flex items-center justify-center shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
-                  </span>
-                  <span class="text-[10px] font-semibold uppercase tracking-wider text-teal-100/75">Masuk</span>
-                </div>
-                <span id="hero-mini-income" class="text-[11px] sm:text-xs font-bold font-mono-num text-emerald-200 truncate">Rp 0</span>
-              </div>
-
-              <div class="wealth-cashflow-pill px-3 py-2 flex items-center justify-between gap-2 min-w-0">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="w-5 h-5 rounded-full bg-rose-400/15 text-rose-300 flex items-center justify-center shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
-                  </span>
-                  <span class="text-[10px] font-semibold uppercase tracking-wider text-teal-100/75">Keluar</span>
-                </div>
-                <span id="hero-mini-expense" class="text-[11px] sm:text-xs font-bold font-mono-num text-rose-200 truncate">Rp 0</span>
-              </div>
+            <div id="hero-card-balance" class="wealth-balance-value text-3xl sm:text-[40px] font-black font-mono-num tracking-[-0.03em] leading-none truncate">
+              Rp 0
             </div>
           </div>
 
-          <!-- Bottom Row: Apple Card / Wise Minimalist Imprint Footer -->
-          <div class="relative z-10 pt-3.5 border-t border-teal-200/15 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="wealth-emv-chip w-9 h-6 shrink-0 flex items-center justify-center" aria-hidden="true">
-                <svg width="26" height="16" viewBox="0 0 26 16" fill="none">
-                  <rect x="1" y="1" width="24" height="14" rx="3" stroke="rgba(15,23,42,0.38)" stroke-width="1"/>
-                  <line x1="9" y1="1" x2="9" y2="15" stroke="rgba(15,23,42,0.32)" stroke-width="1"/>
-                  <line x1="17" y1="1" x2="17" y2="15" stroke="rgba(15,23,42,0.32)" stroke-width="1"/>
-                  <line x1="1" y1="8" x2="25" y2="8" stroke="rgba(15,23,42,0.32)" stroke-width="1"/>
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <span class="block text-[9px] font-semibold uppercase tracking-[0.18em] text-teal-200/65">Pemilik Akun</span>
-                <div id="card-holder-name" class="text-xs font-bold tracking-[0.12em] text-teal-50 uppercase truncate mt-0.5">
-                  TERKUNCI
+          <!-- Embedded Live Sparkline Area Chart -->
+          <div id="hero-sparkline-wrap" class="relative z-10 my-3 h-16 w-full" aria-hidden="true">
+            <svg id="hero-sparkline-svg" class="w-full h-full overflow-visible" viewBox="0 0 320 64" preserveAspectRatio="none" fill="none">
+              <defs>
+                <linearGradient id="heroSparkGrad" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" class="wealth-spark-stop-top"/>
+                  <stop offset="100%" class="wealth-spark-stop-bottom"/>
+                </linearGradient>
+              </defs>
+              <path id="hero-sparkline-area" d="M 0 42 Q 80 35, 160 40 T 320 34 L 320 64 L 0 64 Z" fill="url(#heroSparkGrad)"/>
+              <path id="hero-sparkline-line" class="wealth-spark-line" d="M 0 42 Q 80 35, 160 40 T 320 34" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle id="hero-sparkline-dot" class="wealth-spark-dot" cx="316" cy="34" r="3.5"/>
+            </svg>
+          </div>
+
+          <!-- Macro Breakdown: Masuk / Keluar Split + Proportion Bar -->
+          <div class="relative z-10 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="wealth-split-tile px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                  <span class="wealth-eyebrow text-[10px] font-semibold uppercase tracking-wider">Masuk</span>
                 </div>
+                <span id="hero-mini-income" class="wealth-income-val text-[11px] sm:text-xs font-bold font-mono-num truncate">Rp 0</span>
+              </div>
+
+              <div class="wealth-split-tile px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
+                  <span class="wealth-eyebrow text-[10px] font-semibold uppercase tracking-wider">Keluar</span>
+                </div>
+                <span id="hero-mini-expense" class="wealth-expense-val text-[11px] sm:text-xs font-bold font-mono-num truncate">Rp 0</span>
               </div>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0">
-              <span class="text-[11px] font-mono-num tracking-[0.2em] text-teal-100/70">•••• 8829</span>
-              <div class="wealth-glass-emblem flex items-center" aria-hidden="true">
-                <span class="w-4 h-4 rounded-full bg-teal-200/30 border border-white/30"></span>
-                <span class="w-4 h-4 rounded-full bg-emerald-300/30 border border-white/30 -ml-2"></span>
+            <div class="wealth-ratio-track w-full h-1.5 rounded-full overflow-hidden flex">
+              <div id="hero-flow-bar-in" class="h-full bg-emerald-400 transition-all duration-500" style="width: 50%"></div>
+              <div id="hero-flow-bar-out" class="h-full bg-rose-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Clean Portfolio Footer -->
+          <div class="wealth-footer-bar relative z-10 pt-3 mt-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 min-w-0">
+              <svg class="wealth-eyebrow shrink-0" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <div id="card-holder-name" class="wealth-holder-name text-xs font-bold tracking-[0.1em] uppercase truncate">
+                TERKUNCI
               </div>
             </div>
+            <span id="hero-tx-count" class="wealth-tx-pill text-[10px] font-semibold px-2.5 py-0.5 rounded-full shrink-0">
+              0 Transaksi
+            </span>
           </div>
 
         </div>
