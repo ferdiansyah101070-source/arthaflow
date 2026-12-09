@@ -127,7 +127,6 @@ class ArthaFlowApp {
     this.editingTxId = null;
     this.isBalanceHidden = false;
     this.dockScrollLockUntil = 0;
-    this.dockFocusTimer = null;
 
     // Cloud Real-Time Sync State
     this.cloudDb = null;
@@ -2169,15 +2168,6 @@ class ArthaFlowApp {
       } else if (targetEl) {
         targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    }
-
-    if (targetEl) {
-      if (this.dockFocusTimer) clearTimeout(this.dockFocusTimer);
-      document.querySelectorAll('.section-dock-focus').forEach((el) => el.classList.remove('section-dock-focus'));
-      targetEl.classList.add('section-dock-focus');
-      this.dockFocusTimer = setTimeout(() => {
-        targetEl.classList.remove('section-dock-focus');
-      }, 650);
     }
   }
 
