@@ -2,7 +2,7 @@
 <html lang="id" data-theme="dark" class="auth-locked" style="background-color: #041515;">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>ArthaFlow - Pencatat Pengeluaran & Pemasukan Modern</title>
   <style>
     html.auth-locked body > :not(#auth-modal):not(#toast-container):not(#bgm-youtube-host) {
@@ -32,7 +32,7 @@
       try {
         var theme = localStorage.getItem('arthaflow_theme') || 'dark';
         document.documentElement.setAttribute('data-theme', theme);
-        document.documentElement.style.backgroundColor = theme === 'light' ? '#F8FAFC' : '#080C14';
+        document.documentElement.style.backgroundColor = theme === 'light' ? '#EDF3F0' : '#041515';
         localStorage.removeItem('arthaflow_auth_session_v1');
 
         var navEntries = performance.getEntriesByType ? performance.getEntriesByType('navigation') : [];
@@ -67,14 +67,14 @@
   </script>
   
   <!-- Mobile Web App & Theme Meta -->
-  <meta name="theme-color" content="#080C14">
+  <meta name="theme-color" content="#041515">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="manifest.json">
-  
-  <!-- Favicon SVG -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236366F1'><path d='M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'/></svg>">
+  <meta name="apple-mobile-web-app-title" content="ArthaFlow">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
   
   <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -150,6 +150,12 @@
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-500"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
           <span id="header-live-date">26 November 2026</span>
         </div>
+
+        <!-- Install PWA Button (shown only when installable & not yet standalone) -->
+        <button id="btn-install-pwa" class="hidden header-btn btn-interactive flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all shrink-0" title="Pasang ArthaFlow di HP">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-400"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span class="hidden sm:inline">Pasang App</span>
+        </button>
 
         <!-- Cloud Real-Time Sync Status Button -->
         <button id="btn-cloud-sync" class="header-btn btn-interactive flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl border text-xs transition-all relative shrink-0" title="Status Sinkronisasi Online">

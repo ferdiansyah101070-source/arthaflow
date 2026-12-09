@@ -1,18 +1,49 @@
 {
-  "name": "ArthaFlow Titanium - Financial Tracker",
+  "id": "/",
+  "name": "ArthaFlow — Pencatat Keuangan",
   "short_name": "ArthaFlow",
-  "description": "Catatan Pengeluaran & Pemasukan Modern",
-  "start_url": "./",
+  "description": "Pencatat Pengeluaran & Pemasukan Modern dengan Sinkronisasi Cloud",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#080C14",
-  "theme_color": "#4F46E5",
-  "orientation": "portrait",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "lang": "id",
+  "background_color": "#041515",
+  "theme_color": "#041515",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236366F1'><circle cx='12' cy='12' r='10' fill='%230F172A'/><path d='M12 4v16M17 7H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' stroke='%236366F1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tambah Transaksi",
+      "short_name": "Tambah",
+      "description": "Catat pemasukan atau pengeluaran baru",
+      "url": "/?action=add",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

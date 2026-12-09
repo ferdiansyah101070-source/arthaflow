@@ -127,6 +127,7 @@ class ArthaFlowApp {
     this.editingTxId = null;
     this.isBalanceHidden = false;
     this.dockScrollLockUntil = 0;
+    this.deferredInstallPrompt = null;
 
     // Cloud Real-Time Sync State
     this.cloudDb = null;
@@ -154,6 +155,7 @@ class ArthaFlowApp {
 
   init() {
     this.loadTheme();
+    this.initPWA();
     this.initUsersDB();
     this.initCurrentDates();
     this.initCloudSync();
@@ -181,6 +183,10 @@ class ArthaFlowApp {
   setTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem(this.themeKey, theme);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', theme === 'light' ? '#EDF3F0' : '#041515');
+    }
     const themeIcon = document.getElementById('theme-icon');
     if (themeIcon) {
       themeIcon.innerHTML = theme === 'dark' 
@@ -195,6 +201,53 @@ class ArthaFlowApp {
   toggleTheme() {
     const current = document.documentElement.getAttribute('data-theme');
     this.setTheme(current === 'dark' ? 'light' : 'dark');
+  }
+
+  // -------------------------------------------------------------
+  // Progressive Web App (Install & Service Worker)
+  // -------------------------------------------------------------
+  initPWA() {
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    const installBtn = document.getElementById('btn-install-pwa');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    if (isStandalone) {
+      installBtn?.classList.add('hidden');
+      return;
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      this.deferredInstallPrompt = e;
+      installBtn?.classList.remove('hidden');
+    });
+
+    if (isIOS && installBtn) {
+      installBtn.classList.remove('hidden');
+    }
+
+    installBtn?.addEventListener('click', async () => {
+      if (this.deferredInstallPrompt) {
+        this.deferredInstallPrompt.prompt();
+        const choice = await this.deferredInstallPrompt.userChoice;
+        this.deferredInstallPrompt = null;
+        if (choice?.outcome === 'accepted') {
+          installBtn.classList.add('hidden');
+        }
+      } else if (isIOS) {
+        this.showToast('Ketuk tombol Bagikan (Share) di Safari lalu pilih "Tambahkan ke Layar Utama"', 'info');
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      this.deferredInstallPrompt = null;
+      installBtn?.classList.add('hidden');
+      this.showToast('ArthaFlow berhasil dipasang di HP!');
+    });
   }
 
   // -------------------------------------------------------------
@@ -520,6 +573,11 @@ class ArthaFlowApp {
 
     if (notify) {
       this.showToast(`Selamat datang, ${user.fullName}! Data keuangan Anda siap digunakan.`);
+    }
+
+    if (new URLSearchParams(window.location.search).get('action') === 'add') {
+      window.history.replaceState({}, '', window.location.pathname);
+      setTimeout(() => this.openModal(false), 120);
     }
   }
 

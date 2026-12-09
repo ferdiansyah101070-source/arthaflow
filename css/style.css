@@ -1379,7 +1379,7 @@ html {
 /* Floating Liquid-Glass Pill Bottom Navigation Dock */
 .floating-nav-dock {
   position: fixed;
-  bottom: 1.15rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   width: min(430px, calc(100% - 1.5rem));
@@ -1474,6 +1474,14 @@ html {
 #section-history,
 #section-analytics {
   scroll-margin-top: 5.5rem;
+}
+
+/* Mobile Standalone / Safe-Area Support */
+html, body {
+  overscroll-behavior-y: contain;
+}
+#main-header {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 /* Invisible Background Music Host */
