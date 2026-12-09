@@ -1879,8 +1879,8 @@ class ArthaFlowApp {
       }
     } else {
       form.reset();
-      this.setFormType('expense');
-      const defaultCat = this.categories['expense'][0]?.id;
+      this.setFormType('income');
+      const defaultCat = this.categories['income'][0]?.id;
       if (defaultCat) {
         document.getElementById('tx-category').value = defaultCat;
         this.highlightSelectedCatGrid(defaultCat);
