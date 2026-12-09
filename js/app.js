@@ -126,7 +126,8 @@ class ArthaFlowApp {
     this.categories = DEFAULT_CATEGORIES;
     this.editingTxId = null;
     this.isBalanceHidden = false;
-    this.activeView = 'section-hero';
+    this.dockScrollLockUntil = 0;
+    this.dockFocusTimer = null;
 
     // Cloud Real-Time Sync State
     this.cloudDb = null;
@@ -509,7 +510,6 @@ class ArthaFlowApp {
     this.loadTransactions();
     this.hideAuthModal();
     window.musicPlayer?.tryAutoPlay?.();
-    this.setActiveView(this.activeView || 'section-hero', false);
     this.populateYearOptions();
     this.render();
 
@@ -1797,7 +1797,6 @@ class ArthaFlowApp {
   }
 
   updateCharts(filteredList = null, analytics = null) {
-    if (document.getElementById('section-analytics')?.classList.contains('hidden')) return;
     if (!filteredList) filteredList = this.getFilteredTransactions();
     if (!analytics) analytics = this.calculateAnalytics(filteredList);
 
@@ -2150,31 +2149,35 @@ class ArthaFlowApp {
       .replace(/'/g, '&#039;');
   }
 
-  setActiveView(viewId = 'section-hero', scrollTop = true) {
-    const allowed = ['section-hero', 'section-history', 'section-analytics'];
-    const targetView = allowed.includes(viewId) ? viewId : 'section-hero';
-    this.activeView = targetView;
-
-    const sectionHero = document.getElementById('section-hero');
-    const sectionFilter = document.getElementById('section-filter');
-    const sectionHistory = document.getElementById('section-history');
-    const sectionAnalytics = document.getElementById('section-analytics');
-
-    if (sectionHero) sectionHero.classList.toggle('hidden', targetView !== 'section-hero');
-    if (sectionFilter) sectionFilter.classList.toggle('hidden', targetView !== 'section-history');
-    if (sectionHistory) sectionHistory.classList.toggle('hidden', targetView !== 'section-history');
-    if (sectionAnalytics) sectionAnalytics.classList.toggle('hidden', targetView !== 'section-analytics');
-
+  setActiveDockButton(targetId = 'section-hero') {
     document.querySelectorAll('#floating-nav-dock .dock-nav-btn[data-dock-target]').forEach((btn) => {
-      btn.classList.toggle('active', btn.getAttribute('data-dock-target') === targetView);
+      btn.classList.toggle('active', btn.getAttribute('data-dock-target') === targetId);
     });
+  }
 
-    if (scrollTop) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  navigateToSection(targetId = 'section-hero', shouldScroll = true) {
+    const allowed = ['section-hero', 'section-history', 'section-analytics'];
+    const target = allowed.includes(targetId) ? targetId : 'section-hero';
+
+    this.setActiveDockButton(target);
+
+    const targetEl = document.getElementById(target);
+    if (shouldScroll) {
+      this.dockScrollLockUntil = Date.now() + 750;
+      if (target === 'section-hero') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
-    if (targetView === 'section-analytics') {
-      requestAnimationFrame(() => this.updateCharts());
+    if (targetEl) {
+      if (this.dockFocusTimer) clearTimeout(this.dockFocusTimer);
+      document.querySelectorAll('.section-dock-focus').forEach((el) => el.classList.remove('section-dock-focus'));
+      targetEl.classList.add('section-dock-focus');
+      this.dockFocusTimer = setTimeout(() => {
+        targetEl.classList.remove('section-dock-focus');
+      }, 650);
     }
   }
 
@@ -2347,17 +2350,17 @@ class ArthaFlowApp {
       }
     });
 
-    // Floating Dock Single-View Navigation & Peek Balance
+    // Floating Dock Scroll-Connected Navigation & Peek Balance
     document.getElementById('fab-add-tx')?.addEventListener('click', () => this.openModal(false));
     document.getElementById('btn-peek-balance')?.addEventListener('click', () => this.togglePeekBalance());
 
     document.querySelectorAll('#floating-nav-dock .dock-nav-btn[data-dock-target]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.setActiveView(btn.getAttribute('data-dock-target'), true);
+        this.navigateToSection(btn.getAttribute('data-dock-target'), true);
       });
     });
 
-    // Safe mobile scroll - do not run expensive canvas re-renders during active scrolling
+    // Safe mobile scroll - clear tooltips and sync active dock pill without re-rendering charts
     window.addEventListener('scroll', () => {
       // Only clear tooltip if one is actively open, without calling full update
       if (this.chartEngine?.trendChartInstance?.tooltip?._active?.length > 0) {
@@ -2368,6 +2371,21 @@ class ArthaFlowApp {
         this.chartEngine.categoryChartInstance.tooltip.setActiveElements([], { x: 0, y: 0 });
         this.chartEngine.categoryChartInstance.draw();
       }
+
+      if (Date.now() < (this.dockScrollLockUntil || 0)) return;
+
+      const historyRect = document.getElementById('section-history')?.getBoundingClientRect();
+      const analyticsRect = document.getElementById('section-analytics')?.getBoundingClientRect();
+      if (!historyRect?.height && !analyticsRect?.height) return;
+
+      const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 24);
+      let activeSection = 'section-hero';
+      if (atBottom || (analyticsRect && analyticsRect.top <= 160)) {
+        activeSection = 'section-analytics';
+      } else if (historyRect && historyRect.top <= 160) {
+        activeSection = 'section-history';
+      }
+      this.setActiveDockButton(activeSection);
     }, { passive: true });
 
     // Keyboard Shortcuts: 'N' to add transaction, 'Escape' to close modal
