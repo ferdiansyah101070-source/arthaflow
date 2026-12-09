@@ -396,7 +396,7 @@
          POWERFUL DATE / MONTH / YEAR FILTER BAR
          (Persyaratan Utama: Lengkap Tanggal/Bulan/Tahun)
          ========================================== -->
-    <section class="glass-panel filter-bar-container p-5 space-y-4">
+    <section id="section-filter" class="glass-panel filter-bar-container p-5 space-y-4 hidden">
       
       <!-- 1. PENCARIAN TRANSAKSI (Di Bagian Paling Atas) -->
       <div class="pb-3.5 border-b border-slate-700/30">
@@ -499,7 +499,7 @@
     <!-- ==========================================
          TRANSACTION HISTORY LIST SECTION
          ========================================== -->
-    <section id="section-history" class="glass-panel p-6">
+    <section id="section-history" class="glass-panel p-6 hidden">
       <div class="flex items-center justify-between mb-5">
         <div>
           <h3 class="section-heading font-bold text-lg">Riwayat Transaksi</h3>
@@ -543,7 +543,7 @@
     <!-- ==========================================
          INTERACTIVE VISUAL CHARTS SECTION
          ========================================== -->
-    <section id="section-analytics" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <section id="section-analytics" class="grid grid-cols-1 lg:grid-cols-3 gap-6 hidden">
       
       <!-- Chart 1: Cash Flow Trend (2 Columns) -->
       <div class="lg:col-span-2 glass-panel p-6">
@@ -729,9 +729,9 @@
       <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
       <span>Analitik</span>
     </button>
-    <button type="button" id="fab-add-tx" class="dock-item dock-item-cta" title="Catat Transaksi Cepat (Tombol N)">
+    <button type="button" id="fab-add-tx" class="dock-item dock-item-cta" title="Tambah Transaksi Baru (Tombol N)">
       <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      <span>Catat</span>
+      <span>Tambah</span>
     </button>
   </nav>
 

@@ -126,6 +126,7 @@ class ArthaFlowApp {
     this.categories = DEFAULT_CATEGORIES;
     this.editingTxId = null;
     this.isBalanceHidden = false;
+    this.activeView = 'section-hero';
 
     // Cloud Real-Time Sync State
     this.cloudDb = null;
@@ -508,6 +509,7 @@ class ArthaFlowApp {
     this.loadTransactions();
     this.hideAuthModal();
     window.musicPlayer?.tryAutoPlay?.();
+    this.setActiveView(this.activeView || 'section-hero', false);
     this.populateYearOptions();
     this.render();
 
@@ -1795,6 +1797,7 @@ class ArthaFlowApp {
   }
 
   updateCharts(filteredList = null, analytics = null) {
+    if (document.getElementById('section-analytics')?.classList.contains('hidden')) return;
     if (!filteredList) filteredList = this.getFilteredTransactions();
     if (!analytics) analytics = this.calculateAnalytics(filteredList);
 
@@ -2147,6 +2150,34 @@ class ArthaFlowApp {
       .replace(/'/g, '&#039;');
   }
 
+  setActiveView(viewId = 'section-hero', scrollTop = true) {
+    const allowed = ['section-hero', 'section-history', 'section-analytics'];
+    const targetView = allowed.includes(viewId) ? viewId : 'section-hero';
+    this.activeView = targetView;
+
+    const sectionHero = document.getElementById('section-hero');
+    const sectionFilter = document.getElementById('section-filter');
+    const sectionHistory = document.getElementById('section-history');
+    const sectionAnalytics = document.getElementById('section-analytics');
+
+    if (sectionHero) sectionHero.classList.toggle('hidden', targetView !== 'section-hero');
+    if (sectionFilter) sectionFilter.classList.toggle('hidden', targetView !== 'section-history');
+    if (sectionHistory) sectionHistory.classList.toggle('hidden', targetView !== 'section-history');
+    if (sectionAnalytics) sectionAnalytics.classList.toggle('hidden', targetView !== 'section-analytics');
+
+    document.querySelectorAll('#floating-nav-dock .dock-nav-btn[data-dock-target]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-dock-target') === targetView);
+    });
+
+    if (scrollTop) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    if (targetView === 'section-analytics') {
+      requestAnimationFrame(() => this.updateCharts());
+    }
+  }
+
   // -------------------------------------------------------------
   // Event Bindings
   // -------------------------------------------------------------
@@ -2316,45 +2347,18 @@ class ArthaFlowApp {
       }
     });
 
-    // Floating Dock Navigation & Peek Balance
+    // Floating Dock Single-View Navigation & Peek Balance
     document.getElementById('fab-add-tx')?.addEventListener('click', () => this.openModal(false));
     document.getElementById('btn-peek-balance')?.addEventListener('click', () => this.togglePeekBalance());
 
-    const dockBtns = document.querySelectorAll('#floating-nav-dock .dock-nav-btn[data-dock-target]');
-    const setActiveDock = (targetId) => {
-      dockBtns.forEach((btn) => {
-        btn.classList.toggle('active', btn.getAttribute('data-dock-target') === targetId);
-      });
-    };
-
-    dockBtns.forEach((btn) => {
+    document.querySelectorAll('#floating-nav-dock .dock-nav-btn[data-dock-target]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const targetId = btn.getAttribute('data-dock-target');
-        setActiveDock(targetId);
-        if (targetId === 'section-hero') {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        } else {
-          document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        this.setActiveView(btn.getAttribute('data-dock-target'), true);
       });
     });
 
     // Safe mobile scroll - do not run expensive canvas re-renders during active scrolling
     window.addEventListener('scroll', () => {
-      // Scroll-spy for floating dock active pill
-      if (dockBtns.length > 0) {
-        const scrollY = window.scrollY || 0;
-        const analyticsTop = (document.getElementById('section-analytics')?.offsetTop || 99999) - 220;
-        const historyTop = (document.getElementById('section-history')?.offsetTop || 99999) - 220;
-        if (scrollY >= analyticsTop) {
-          setActiveDock('section-analytics');
-        } else if (scrollY >= historyTop) {
-          setActiveDock('section-history');
-        } else {
-          setActiveDock('section-hero');
-        }
-      }
-
       // Only clear tooltip if one is actively open, without calling full update
       if (this.chartEngine?.trendChartInstance?.tooltip?._active?.length > 0) {
         this.chartEngine.trendChartInstance.tooltip.setActiveElements([], { x: 0, y: 0 });
