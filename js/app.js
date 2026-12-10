@@ -420,7 +420,6 @@ class ArthaFlowApp {
           id: 'usr_ferdiansyah',
           username: 'ferdiansyah',
           fullName: 'Muhammad Ferdiansyah',
-          pin: '1234',
           createdAt: new Date().toISOString()
         }
       ];
@@ -462,9 +461,8 @@ class ArthaFlowApp {
     return false;
   }
 
-  login(username, pin) {
+  login(username) {
     const uname = (username || '').trim().toLowerCase();
-    const upin = (pin || '').trim();
 
     if (!uname) {
       this.showAuthError('Silakan masukkan username Anda.');
@@ -481,20 +479,14 @@ class ArthaFlowApp {
       return false;
     }
 
-    if (user.pin && user.pin !== upin) {
-      this.showAuthError('Password salah!');
-      return false;
-    }
-
     this.hideAuthError();
     this.loginSuccess(user, true);
     return true;
   }
 
-  register(fullName, username, pin, loadSample = false) {
+  register(fullName, username, loadSample = false) {
     const fname = (fullName || '').trim();
     const uname = (username || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-    const upin = (pin || '').trim();
 
     if (fname.length < 2) {
       this.showAuthError('Nama lengkap minimal 2 karakter.');
@@ -503,11 +495,6 @@ class ArthaFlowApp {
 
     if (uname.length < 3) {
       this.showAuthError('Username minimal 3 karakter.');
-      return false;
-    }
-
-    if (upin.length < 4) {
-      this.showAuthError('Password minimal 4 karakter.');
       return false;
     }
 
@@ -521,7 +508,6 @@ class ArthaFlowApp {
       id: 'usr_' + Date.now(),
       username: uname,
       fullName: fname,
-      pin: upin,
       createdAt: new Date().toISOString()
     };
 
@@ -554,9 +540,7 @@ class ArthaFlowApp {
 
     // Reset input fields login agar tidak tersisa di DOM
     const loginUsername = document.getElementById('login-username');
-    const loginPin = document.getElementById('login-pin');
     if (loginUsername) loginUsername.value = '';
-    if (loginPin) loginPin.value = '';
 
     this.updateUserUI(user);
     this.loadTransactions();
@@ -595,9 +579,7 @@ class ArthaFlowApp {
 
     // Pastikan form login bersih tanpa riwayat
     const loginUsername = document.getElementById('login-username');
-    const loginPin = document.getElementById('login-pin');
     if (loginUsername) loginUsername.value = '';
-    if (loginPin) loginPin.value = '';
 
     this.closeUserDropdown();
     this.updateUserUI(null);
@@ -650,16 +632,12 @@ class ArthaFlowApp {
 
     // Reset login & register fields agar riwayat login tidak tertinggal
     const loginUsername = document.getElementById('login-username');
-    const loginPin = document.getElementById('login-pin');
     if (loginUsername) loginUsername.value = '';
-    if (loginPin) loginPin.value = '';
 
     const regFullname = document.getElementById('reg-fullname');
     const regUsername = document.getElementById('reg-username');
-    const regPin = document.getElementById('reg-pin');
     if (regFullname) regFullname.value = '';
     if (regUsername) regUsername.value = '';
-    if (regPin) regPin.value = '';
 
     const closeBtn = document.getElementById('btn-close-auth');
     if (closeBtn) {
@@ -691,16 +669,12 @@ class ArthaFlowApp {
 
     // Reset input fields saat ganti tab mode login/register
     const loginUsername = document.getElementById('login-username');
-    const loginPin = document.getElementById('login-pin');
     if (loginUsername) loginUsername.value = '';
-    if (loginPin) loginPin.value = '';
 
     const regFullname = document.getElementById('reg-fullname');
     const regUsername = document.getElementById('reg-username');
-    const regPin = document.getElementById('reg-pin');
     if (regFullname) regFullname.value = '';
     if (regUsername) regUsername.value = '';
-    if (regPin) regPin.value = '';
 
     if (mode === 'login') {
       tabLogin?.classList.add('bg-indigo-600', 'text-white', 'shadow-md');
@@ -790,26 +764,11 @@ class ArthaFlowApp {
     document.getElementById('btn-goto-register')?.addEventListener('click', () => this.switchAuthMode('register'));
     document.getElementById('btn-goto-login')?.addEventListener('click', () => this.switchAuthMode('login'));
 
-    // Toggle Login PIN visibility
-    document.getElementById('btn-toggle-login-pin')?.addEventListener('click', () => {
-      const pinInput = document.getElementById('login-pin');
-      const icon = document.getElementById('login-pin-icon');
-      if (!pinInput) return;
-      const isPassword = pinInput.type === 'password';
-      pinInput.type = isPassword ? 'text' : 'password';
-      if (icon) {
-        icon.innerHTML = isPassword
-          ? `<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>`
-          : `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>`;
-      }
-    });
-
     // Submit Login
     document.getElementById('form-auth-login')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const username = document.getElementById('login-username')?.value;
-      const pin = document.getElementById('login-pin')?.value;
-      this.login(username, pin);
+      this.login(username);
     });
 
     // Submit Register
@@ -817,8 +776,7 @@ class ArthaFlowApp {
       e.preventDefault();
       const fullName = document.getElementById('reg-fullname')?.value;
       const username = document.getElementById('reg-username')?.value;
-      const pin = document.getElementById('reg-pin')?.value;
-      this.register(fullName, username, pin, false);
+      this.register(fullName, username, false);
     });
   }
 
