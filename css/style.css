@@ -706,7 +706,7 @@ header, .glass-panel, .form-input, .filter-pill, .modal-container, .auth-card, .
     color: #000000 !important;
     font-size: 11pt;
   }
-  .no-print, nav, header, .filter-bar, .action-buttons, #toast-container, #bgm-youtube-host, #floating-nav-dock, .modal-overlay, button, .fab-button, .aura-orb, .quick-preset-btn {
+  .no-print, nav, header, .filter-bar, .action-buttons, #toast-container, #floating-nav-dock, .modal-overlay, button, .fab-button, .aura-orb, .quick-preset-btn {
     display: none !important;
   }
   .print-only {
@@ -1482,17 +1482,4 @@ html, body {
 }
 #main-header {
   padding-top: env(safe-area-inset-top, 0px);
-}
-
-/* Invisible Background Music Host */
-.bgm-hidden-host {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  width: 200px;
-  height: 200px;
-  opacity: 0;
-  pointer-events: none;
-  z-index: -1;
-  overflow: hidden;
 }

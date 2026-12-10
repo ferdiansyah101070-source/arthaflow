@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arthaflow-shell-v2';
+const CACHE_NAME = 'arthaflow-shell-v3';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -6,7 +6,6 @@ const SHELL_ASSETS = [
   '/css/style.css',
   '/js/app.js',
   '/js/charts.js',
-  '/js/music-player.js',
   '/js/sample-data.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
